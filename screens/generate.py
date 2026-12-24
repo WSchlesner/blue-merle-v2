@@ -164,6 +164,11 @@ FRAMES = [
         ("The Mudi will power off",        14, GRAY,  6),
         ("Tap anywhere to cancel",         16, WHITE, 24),
     ]),
+    ("cancelled", "Cancelled",    GREEN,  [
+        ("SIM swap cancelled.",            14, GRAY, 14),
+        ("Nothing was changed.",           14, GRAY,  6),
+        ("Returning to home screen...",    11, DIM,  12),
+    ]),
     ("restoring", "Restoring...", PURPLE, [
         ("Factory IMEIs",                  14, GRAY, 14),
         ("MAC Addresses",                  14, GRAY,  6),

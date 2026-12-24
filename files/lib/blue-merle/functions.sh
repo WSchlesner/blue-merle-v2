@@ -49,6 +49,8 @@ _sim_swap_confirm() {
     _screen_splash confirm
     /usr/bin/blue-merle-touch --wait-tap 5
     [ "$?" = "1" ] && return 0
+    # Shown at once: gl_screen takes several seconds to draw again.
+    _screen_splash cancelled
     _screen_msg "SIM swap: cancelled."
     _screen_restore_display
     return 1

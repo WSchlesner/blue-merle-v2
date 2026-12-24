@@ -280,10 +280,10 @@ _run_check() {
     echo ""
     echo "Splash frames:"
     local _frame _missing=0
-    for _frame in rotating done simswap confirm restoring error warning; do
+    for _frame in rotating done simswap confirm cancelled restoring error warning; do
         [ -f "${_SCREENS_DIR}/${_frame}.rgb565" ] || { _fail "frame missing: ${_frame}.rgb565"; _missing=1; }
     done
-    [ "$_missing" = "0" ] && _pass "all 7 frames present"
+    [ "$_missing" = "0" ] && _pass "all 8 frames present"
     if [ -c /dev/fb0 ]; then
         _pass "framebuffer present (/dev/fb0)"
     else

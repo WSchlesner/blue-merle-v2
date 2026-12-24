@@ -125,6 +125,14 @@ return view.extend({
         }
 
         // cur can be a string or a pre-built Element (for async fields like IMSI)
+        // LAN MAC row label: explains a saved address the network is not using yet.
+        function lanLabel(pending) {
+            if (!pending) return 'LAN MAC';
+            return E('div', {}, [ 'LAN MAC',
+                E('div', { 'style': 'font-weight:normal;font-size:.82em;color:#b45309' },
+                    [ 'New address ' + pending + ' takes effect after a restart.' ]) ]);
+        }
+
         function row(label, cur, fac) {
             var curStr = typeof cur === 'string' ? cur : null;
             var isRotated = curStr && fac && fac !== '—' && curStr !== fac;
@@ -406,7 +414,7 @@ return view.extend({
                         row('2.4 GHz Guest BSSID', st.mac_guest2g, st.factory_mac_guest2g),
                         row('5 GHz Guest BSSID', st.mac_guest5g, st.factory_mac_guest5g),
                         row('6 GHz Guest BSSID', st.mac_guest6g, st.factory_mac_guest6g),
-                        row('LAN MAC (after restart)', st.mac_lan, st.factory_mac_lan),
+                        row(lanLabel(st.mac_lan_pending), st.mac_lan, st.factory_mac_lan),
                         row('Hostname', st.hostname, st.factory_host),
                         passwordRow('Main WiFi Password', st.wifi2g_key, st.factory_wifi2g_key),
                         passwordRow('Guest WiFi Password', st.guest2g_key, st.factory_guest2g_key)

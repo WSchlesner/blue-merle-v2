@@ -373,6 +373,7 @@ _rotate() {
 
     if [ -z "$imei1" ] || [ -z "$imei2" ]; then
         echo "blue-merle: IMEI generation failed — RF left disabled" >&2
+        _record_error "Rotate: IMEI generation failed, radios left off"
         _recovery_hint
         _screen_fail
         return 1
@@ -384,6 +385,7 @@ _rotate() {
 
     SET_IMEIS "$imei1" "$imei2" || {
         echo "blue-merle: IMEI write failed — RF left disabled" >&2
+        _record_error "Rotate: IMEI write failed, radios left off"
         _recovery_hint
         _screen_fail
         return 1
@@ -391,6 +393,7 @@ _rotate() {
 
     date '+%Y-%m-%d %H:%M (manual)' > /etc/blue-merle.last_imei_rotate
     rm -f /etc/blue-merle.sim-swap-pending  # supersedes an unfinished SIM swap
+    _clear_error
 
     echo "  Slot 1 IMEI confirmed: $(READ_IMEI)"
     echo "  Slot 2 IMEI confirmed: $(READ_IMEI_SLOT2)"
@@ -535,12 +538,14 @@ case "$cmd" in
         _ss_pre_imei2=$(GENERATE_IMEI)
         if [ -z "$_ss_pre_imei1" ] || [ -z "$_ss_pre_imei2" ]; then
             echo "blue-merle: IMEI generation failed" >&2
+            _record_error "SIM swap: IMEI generation failed, radios left off"
             rm -f "$_SS_STAGE"
             _screen_fail
             exit 1
         fi
         SET_IMEIS "$_ss_pre_imei1" "$_ss_pre_imei2" || {
             echo "blue-merle: throwaway IMEI write failed — RF left disabled" >&2
+            _record_error "SIM swap: temporary IMEI write failed, radios left off"
             _recovery_hint
             rm -f "$_SS_STAGE"
             _screen_fail
@@ -557,12 +562,12 @@ case "$cmd" in
             > /etc/blue-merle.sim-swap-pending
 
         echo ""
-        _screen_msg "SIM swap: powering off in 5s."
+        _screen_msg "SIM swap: powering off in 10s."
         echo "  After poweroff: remove battery, swap SIM(s), replace battery, power on."
         echo "  Final IMEIs will be written automatically on next boot."
         echo "  Change location before booting."
         _screen_splash simswap
-        sleep 5
+        sleep 10
         /sbin/poweroff
         ;;
 
@@ -588,6 +593,7 @@ case "$cmd" in
         MODEM_RF_DISABLE
         SET_IMEI_SLOT1 "$_f_imei1" || {
             echo "blue-merle: failed to restore slot 1 IMEI — RF left disabled" >&2
+            _record_error "Restore: slot 1 IMEI write failed, radios left off"
             _recovery_hint
             _screen_fail
             exit 1
@@ -595,6 +601,7 @@ case "$cmd" in
         if [ -n "$_f_imei2" ]; then
             SET_IMEI_SLOT2 "$_f_imei2" || {
                 echo "blue-merle: failed to restore slot 2 IMEI — RF left disabled" >&2
+                _record_error "Restore: slot 2 IMEI write failed, radios left off"
                 _recovery_hint
                 _screen_fail
                 exit 1
@@ -602,6 +609,7 @@ case "$cmd" in
         fi
         _at AT+QPRTPARA=1 >/dev/null 2>&1
         rm -f /etc/blue-merle.sim-swap-pending  # supersedes an unfinished SIM swap
+        _clear_error
 
         # Restore MACs.
         echo "blue-merle: restoring factory MAC addresses..."

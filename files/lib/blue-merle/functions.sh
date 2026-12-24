@@ -52,6 +52,27 @@ _screen_fail() {
     _screen_restore_display
 }
 
+# Last failure, kept on flash: the syslog can be lost before anyone reads it.
+_ERROR_FILE=/etc/blue-merle.last_error
+
+_record_error() {
+    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M')" "$1" > "$_ERROR_FILE"
+    logger -p err -t blue-merle "$1"
+}
+
+_clear_error() {
+    rm -f "$_ERROR_FILE"
+}
+
+# "on", "off", or "unknown" when the modem does not answer.
+READ_RADIO_STATE() {
+    case "$(_at 'AT+CFUN?' 2>/dev/null)" in
+        *"+CFUN: 1"*)              echo on ;;
+        *"+CFUN: 0"*|*"+CFUN: 4"*) echo off ;;
+        *)                         echo unknown ;;
+    esac
+}
+
 # Print how to recover after a failure that left RF disabled (CFUN=4).
 _recovery_hint() {
     echo "blue-merle: RF is OFF (CFUN=4) — the device will not connect until recovered." >&2
@@ -169,8 +190,13 @@ SET_IMEI_SLOT2() {
 
 # Succeed only if the modem reports exactly these IMEIs.
 # $1 = Slot 1 IMEI, $2 = Slot 2/eSIM IMEI
+# The modem can be slow to answer early in boot, so try a few times.
 _verify_imeis() {
-    [ "$(READ_IMEI)" = "$1" ] && [ "$(READ_IMEI_SLOT2)" = "$2" ] && return 0
+    local _try
+    for _try in 1 2 3; do
+        [ "$(READ_IMEI)" = "$1" ] && [ "$(READ_IMEI_SLOT2)" = "$2" ] && return 0
+        sleep 2
+    done
     echo "blue-merle: modem does not report the IMEIs just written" >&2
     return 1
 }

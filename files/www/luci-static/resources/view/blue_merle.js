@@ -325,6 +325,16 @@ return view.extend({
         var page = E('div', { 'class': 'cbi-map' }, [
             E('h2', {}, [ 'Blue Merle — Identity Randomization' ]),
             noticeEl,
+            st.radio === 'off' ? E('div', { 'class': 'alert-message error', 'style': 'margin-bottom:1em' }, [
+                E('strong', {}, [ 'The radios are OFF. ' ]),
+                'The Mudi will not connect. ',
+                st.last_error ? 'Last error: ' + st.last_error + '. ' : '',
+                'To recover, use Rotate IMEIs (new identity) or Restore Factory below. ' +
+                'If there is still no data, restart the Mudi.'
+            ]) : E('span'),
+            st.swap_pending === '1' ? E('div', { 'class': 'alert-message warning', 'style': 'margin-bottom:1em' }, [
+                'A SIM swap is unfinished. It is retried the next time the Mudi starts.'
+            ]) : E('span'),
 
             !st.installed ? E('div', { 'class': 'alert-message error', 'style': 'margin-bottom:1em' }, [
                 'Factory state not captured — run ',
@@ -452,7 +462,7 @@ return view.extend({
                     checkbox('Enable clock long-press to trigger SIM swap', 'touch_enabled', st.touch_enabled === '1', touchSavedEl)
                 ]),
                 E('div', { 'style': 'color:var(--text-color-medium);font-size:.82em;padding-left:1.5em' }, [
-                    'Hold the clock (top-left of screen) for 2 seconds to initiate a SIM swap.'
+                    'Hold the clock (top-left of screen) for 2 seconds, then lift your finger to start a SIM swap.'
                 ])
             ]),
 

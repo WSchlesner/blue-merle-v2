@@ -169,7 +169,7 @@ FRAMES = [
     ("error",     "Error",        RED,    [
         ("Operation failed.",              14, GRAY, 14),
         ("RF left OFF for privacy.",       14, GRAY,  6),
-        ("logread | grep blue-merle",      11, DIM,  10),
+        ("See the Blue Merle admin page",  11, DIM,  10),
     ]),
     # warning — soft failure: IMEIs were written but the modem did not
     # re-register within the timeout; it keeps retrying in the background.

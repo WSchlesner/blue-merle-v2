@@ -49,7 +49,11 @@ start() {
     _screen_msg "SIM swap: waiting for modem AT interface..."
     # On timeout the pending file is intentionally left in place so Stage 2
     # retries on the next boot; the modem keeps the safe throwaway IMEI.
-    _wait_for_at || { _screen_splash error; return 1; }
+    _wait_for_at || {
+        _record_error "SIM swap: modem not ready at startup, will retry next boot"
+        _screen_splash error
+        return 1
+    }
 
     _screen_msg "SIM swap: completing final IMEI write..."
 
@@ -91,17 +95,18 @@ start() {
     imei2=$(_gen_imei 2 "$SLOT2_MODE")
 
     if [ -z "$imei1" ] || [ -z "$imei2" ]; then
-        logger -p err -t blue-merle "sim-swap: IMEI generation failed — RF left disabled"
+        _record_error "SIM swap: IMEI generation failed, radios left off"
         _screen_splash error
         return 1
     fi
 
     SET_IMEIS "$imei1" "$imei2" || {
-        logger -p err -t blue-merle "sim-swap: IMEI write failed — RF left disabled"
+        _record_error "SIM swap: final IMEI write failed, radios left off"
         _screen_splash error
         return 1
     }
     rm -f /etc/blue-merle.sim-swap-pending
+    _clear_error
 
     date '+%Y-%m-%d %H:%M (sim-swap)' > /etc/blue-merle.last_imei_rotate
 

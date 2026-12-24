@@ -5,6 +5,18 @@
 
 . /lib/blue-merle/functions.sh
 
+# Start a CLI job without holding the web request open. rpcd leaks extra
+# descriptors on its output pipe; a child that keeps one blocks the request
+# until the job ends, and LuCI gives up after 20 s.
+_start_job() {
+    : > /tmp/blue-merle.log
+    (
+        for _fd in 3 4 5 6 7 8 9; do eval "exec ${_fd}>&-"; done
+        exec /usr/bin/blue-merle "$1"
+    ) </dev/null >>/tmp/blue-merle.log 2>&1 &
+    printf '{"started":true}\n'
+}
+
 _js() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
 case "$1" in
@@ -51,7 +63,11 @@ case "$1" in
         _last_wireless_rotate=$(cat /etc/blue-merle.last_wireless_rotate 2>/dev/null)
         _installed=$([ -n "$_fi1" ] && printf true || printf false)
         _touch_enabled=$([ -n "$(ls /etc/rc.d/S*blue-merle-touch 2>/dev/null)" ] && printf '1' || printf '0')
-        printf '{"imei1":"%s","imei2":"%s","ssid":"%s","guest_ssid":"%s","mac_2g":"%s","mac_5g":"%s","mac_6g":"%s","mac_sta":"%s","mac_guest2g":"%s","mac_guest5g":"%s","mac_guest6g":"%s","hostname":"%s","wifi2g_key":"%s","guest2g_key":"%s","factory_i1":"%s","factory_i2":"%s","factory_ssid":"%s","factory_guest_ssid":"%s","factory_host":"%s","factory_mac_2g":"%s","factory_mac_5g":"%s","factory_mac_6g":"%s","factory_mac_sta":"%s","factory_mac_guest2g":"%s","factory_mac_guest5g":"%s","factory_mac_guest6g":"%s","factory_wifi2g_key":"%s","factory_guest2g_key":"%s","opt_mac":"%s","opt_ssid":"%s","opt_hostname":"%s","opt_password":"%s","opt_boot":"%s","imei_mode_slot1":"%s","imei_mode_slot2":"%s","static_imei_slot1":"%s","static_imei_slot2":"%s","register_timeout":"%s","last_imei_rotate":"%s","last_wireless_rotate":"%s","touch_enabled":"%s","installed":%s}\n' \
+        _radio=$(READ_RADIO_STATE)
+        _last_error=$(cat "$_ERROR_FILE" 2>/dev/null)
+        _pending=$([ -f /etc/blue-merle.sim-swap-pending ] && printf '1' || printf '0')
+        printf '{"radio":"%s","last_error":"%s","swap_pending":"%s","imei1":"%s","imei2":"%s","ssid":"%s","guest_ssid":"%s","mac_2g":"%s","mac_5g":"%s","mac_6g":"%s","mac_sta":"%s","mac_guest2g":"%s","mac_guest5g":"%s","mac_guest6g":"%s","hostname":"%s","wifi2g_key":"%s","guest2g_key":"%s","factory_i1":"%s","factory_i2":"%s","factory_ssid":"%s","factory_guest_ssid":"%s","factory_host":"%s","factory_mac_2g":"%s","factory_mac_5g":"%s","factory_mac_6g":"%s","factory_mac_sta":"%s","factory_mac_guest2g":"%s","factory_mac_guest5g":"%s","factory_mac_guest6g":"%s","factory_wifi2g_key":"%s","factory_guest2g_key":"%s","opt_mac":"%s","opt_ssid":"%s","opt_hostname":"%s","opt_password":"%s","opt_boot":"%s","imei_mode_slot1":"%s","imei_mode_slot2":"%s","static_imei_slot1":"%s","static_imei_slot2":"%s","register_timeout":"%s","last_imei_rotate":"%s","last_wireless_rotate":"%s","touch_enabled":"%s","installed":%s}\n' \
+            "$_radio" "$(_js "$_last_error")" "$_pending" \
             "${_imei1:----}" "${_imei2:----}" \
             "$(_js "${_ssid:----}")" "$(_js "${_gssid:----}")" \
             "${_mac2g:----}" "${_mac5g:----}" "${_mac6g:----}" "${_macsta:----}" \
@@ -75,24 +91,16 @@ case "$1" in
             "$_installed"
         ;;
     rotate)
-        : > /tmp/blue-merle.log
-        /usr/bin/blue-merle rotate >> /tmp/blue-merle.log 2>&1 &
-        printf '{"started":true}\n'
+        _start_job rotate
         ;;
     rotate_wireless)
-        : > /tmp/blue-merle.log
-        /usr/bin/blue-merle rotate-wireless >> /tmp/blue-merle.log 2>&1 &
-        printf '{"started":true}\n'
+        _start_job rotate-wireless
         ;;
     restore)
-        : > /tmp/blue-merle.log
-        /usr/bin/blue-merle restore >> /tmp/blue-merle.log 2>&1 &
-        printf '{"started":true}\n'
+        _start_job restore
         ;;
     sim_swap)
-        : > /tmp/blue-merle.log
-        /usr/bin/blue-merle sim-swap >> /tmp/blue-merle.log 2>&1 &
-        printf '{"started":true}\n'
+        _start_job sim-swap
         ;;
     imsi)
         # Async slow lane: IMSI plus live network state (registration,

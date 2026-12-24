@@ -228,7 +228,8 @@ rm -f /etc/rc.d/S*blue-merle* /etc/rc.d/K*blue-merle*
 # Clean up runtime state files.
 rm -f /etc/blue-merle.last_imei_rotate \
       /etc/blue-merle.last_wireless_rotate \
-      /etc/blue-merle.sim-swap-pending
+      /etc/blue-merle.sim-swap-pending \
+      /etc/blue-merle.last_error
 
 echo "blue-merle: uninstalled. Factory identity restored."
 exit 0

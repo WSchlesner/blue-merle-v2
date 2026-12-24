@@ -280,10 +280,10 @@ _run_check() {
     echo ""
     echo "Splash frames:"
     local _frame _missing=0
-    for _frame in rotating done simswap restoring error warning; do
+    for _frame in rotating done simswap confirm restoring error warning; do
         [ -f "${_SCREENS_DIR}/${_frame}.rgb565" ] || { _fail "frame missing: ${_frame}.rgb565"; _missing=1; }
     done
-    [ "$_missing" = "0" ] && _pass "all 6 frames present"
+    [ "$_missing" = "0" ] && _pass "all 7 frames present"
     if [ -c /dev/fb0 ]; then
         _pass "framebuffer present (/dev/fb0)"
     else
@@ -461,6 +461,7 @@ _slot2_mode=$(uci -q get blue-merle.options.imei_mode_slot2 2>/dev/null)
 case "$_slot2_mode" in random|deterministic|static) ;; *) _slot2_mode="random" ;; esac
 _reboot=0
 _keep_options=0
+_confirm=0
 
 for _arg in "$@"; do
     case "$_arg" in
@@ -471,6 +472,7 @@ for _arg in "$@"; do
         --slot2=*)       _slot2_mode="${_arg#--slot2=}" ;;
         --reboot)        _reboot=1 ;;
         --keep-options)  _keep_options=1 ;;
+        --confirm)       _confirm=1 ;;
         --help)          cmd="help" ;;
         --*)             echo "blue-merle: unknown option '$_arg'" >&2; exit 1 ;;
     esac
@@ -491,6 +493,7 @@ done
 
 case "$cmd" in
     install)
+        SCRUB_ESIM_LOG
         _save_factory_state
         ;;
 
@@ -525,6 +528,12 @@ case "$cmd" in
         # Removed explicitly on every interactive failure path below.
         _SS_STAGE=/tmp/blue-merle-sim-swap.stage
         : > "$_SS_STAGE"
+
+        # Touchscreen trigger only: give the user time to back out.
+        if [ "$_confirm" = "1" ] && ! _sim_swap_confirm; then
+            rm -f "$_SS_STAGE"
+            exit 0
+        fi
 
         _ss_old_imei1=$(READ_IMEI)
         _ss_old_imei2=$(READ_IMEI_SLOT2)

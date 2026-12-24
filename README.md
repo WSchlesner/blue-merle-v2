@@ -124,7 +124,7 @@ blue-merle: factory state saved to /etc/config/blue-merle
 blue-merle: installation complete. Rotate identity via: blue-merle rotate
 ```
 
-The original device identity is captured **once** at install time and is never overwritten - reinstalls and upgrades (`opkg install --force-reinstall`) preserve it.
+The original device identity is captured **once** at install time and is never overwritten - reinstalls and upgrades preserve it.
 
 **3. Verify and rotate:**
 
@@ -135,6 +135,22 @@ blue-merle rotate    # first identity rotation
 ```
 
 The admin page is under **Services → Blue Merle** in LuCI.
+
+### Upgrading from v1.0.0
+
+v1.0.0 restores your **factory identity** whenever its package is removed, and `opkg` removes the old package during an upgrade. Your factory IMEIs would be written back to the modem and seen by your carrier. To prevent that, run this **before** installing the new version:
+
+```sh
+ssh root@192.168.8.1 'chmod -x /usr/bin/blue-merle'
+```
+
+The old removal script then skips the restore. Your current identity and saved factory values are kept, and the new version installs a working copy of the command. Then install as above, and run `blue-merle check`.
+
+If you do not finish the upgrade, undo the step with `chmod +x /usr/bin/blue-merle`.
+
+This is needed only when leaving v1.0.0. Later versions do not restore during an upgrade. Removing the package, or reinstalling the *same* version with `--force-reinstall`, still restores factory values.
+
+If a firmware update already removed Blue Merle, there is nothing to prepare: just install.
 
 ---
 
@@ -428,7 +444,15 @@ reference - is documented in [docs/RELEASING.md](docs/RELEASING.md).
 
 ### Rebuilding the touch daemon
 
-If you change `src/blue-merle-touch.c`, cross-compile the static aarch64 binary (Docker + QEMU binfmt):
+If you change `src/blue-merle-touch.c`, cross-compile the static aarch64 binary (Docker + QEMU binfmt). Installing a release needs none of this.
+
+On an x86 computer, Docker first needs ARM emulation registered (lasts until the computer restarts):
+
+```sh
+docker run --privileged --rm tonistiigi/binfmt --install arm64
+```
+
+Then build:
 
 ```sh
 docker run --rm --platform linux/arm64 \

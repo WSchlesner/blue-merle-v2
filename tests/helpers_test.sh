@@ -27,11 +27,12 @@ uci() {
 }
 
 _ESIM_LOG="$DIR/log"
-printf 'imei:111111111111111\nimei:222222222222222\nimei:333333333333333\n' > "$_ESIM_LOG"
+printf 'imei:111111111111111\n222222222222222,333333333333333\neid 89049032000000000000000000000001 t 1798134315\n' > "$_ESIM_LOG"
 _inode=$(ls -i "$_ESIM_LOG" | awk '{print $1}')
-SCRUB_FACTORY_IMEIS
-check "factory IMEIs blanked, others kept" \
-    "imei:000000000000000 imei:000000000000000 imei:333333333333333" "$(tr '\n' ' ' < "$_ESIM_LOG" | sed 's/ $//')"
+SCRUB_ESIM_LOG
+check "every IMEI blanked, longer numbers kept" \
+    "imei:000000000000000 000000000000000,000000000000000 eid 89049032000000000000000000000001 t 1798134315" \
+    "$(tr '\n' ' ' < "$_ESIM_LOG" | sed 's/ $//')"
 check "log rewritten in place" "$_inode" "$(ls -i "$_ESIM_LOG" | awk '{print $1}')"
 
 check "LAN MAC read" aa:bb:cc:00:00:01 "$(READ_LAN_MAC)"
@@ -50,5 +51,17 @@ for _case in "1:on" "4:off" "0:off"; do
 done
 gl_modem() { :; }
 check "radio state with silent modem" unknown "$(READ_RADIO_STATE)"
+
+# Cancel window: only "no tap" (exit 1) may go ahead.
+_screen_splash() { :; }
+_screen_restore_display() { :; }
+logger() { :; }
+for _case in "1:go" "0:stop" "2:stop" "127:stop"; do
+    _tap_status=${_case%:*}
+    fake_touch() { return "$_tap_status"; }
+    eval "$(sed -n '/^_sim_swap_confirm()/,/^}/p' files/lib/blue-merle/functions.sh | sed 's#/usr/bin/blue-merle-touch#fake_touch#')"
+    if _sim_swap_confirm >/dev/null; then _got=go; else _got=stop; fi
+    check "confirm with touch status ${_tap_status}" "${_case#*:}" "$_got"
+done
 
 exit "$FAILS"

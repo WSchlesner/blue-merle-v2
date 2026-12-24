@@ -206,6 +206,10 @@ define Package/blue-merle-v2/prerm
 /etc/init.d/blue-merle-sim-swap disable 2>/dev/null
 /etc/init.d/blue-merle-volatile-macs disable 2>/dev/null
 
+# On upgrade the identity must not change: restoring would transmit the
+# factory IMEIs. "$$*" because this runs sourced, with the word as $$2.
+case " $$* " in *" upgrade "*) exit 0 ;; esac
+
 # Restore factory IMEIs, MACs, SSIDs, and hostname while the binary still exists.
 [ -x /usr/bin/blue-merle ] && /usr/bin/blue-merle restore --keep-options 2>/dev/null
 
@@ -215,6 +219,9 @@ endef
 define Package/blue-merle-v2/postrm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
+
+# Keep state (including a pending SIM swap) across upgrades.
+case " $$* " in *" upgrade "*) exit 0 ;; esac
 
 # Re-enable GL-iNet's BSSID randomization now that blue-merle is removed.
 for _radio in wifi0 wifi1 wifi2; do

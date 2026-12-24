@@ -159,6 +159,11 @@ FRAMES = [
         ("Recommended: Change location",   11, DIM,  12),
         ("between SIM Swaps",              11, DIM,   4),
     ]),
+    ("confirm",   "SIM Swap?",    AMBER,  [
+        ("Starting in 5 seconds",          14, GRAY, 14),
+        ("The Mudi will power off",        14, GRAY,  6),
+        ("Tap anywhere to cancel",         16, WHITE, 24),
+    ]),
     ("restoring", "Restoring...", PURPLE, [
         ("Factory IMEIs",                  14, GRAY, 14),
         ("MAC Addresses",                  14, GRAY,  6),

@@ -18,6 +18,8 @@ START=10
 STOP=99
 
 start() {
+    # Every startup, whether or not identities are randomized.
+    SCRUB_ESIM_LOG
     _opt_enabled randomize_on_boot || return 0
     # Record dates in local time; the system service has not set TZ yet.
     TZ=$(uci -q get system.@system[0].timezone)

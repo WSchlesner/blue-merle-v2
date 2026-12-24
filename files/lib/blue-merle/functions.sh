@@ -32,8 +32,26 @@ _screen_splash() {
         sleep 1
         _i=$((_i + 1))
     done
+    _stop_boot_animation
     cat "$frame" > /dev/fb0 2>/dev/null
     _screen_wake
+}
+
+# GL's startup bar draws over our frames; end it the way GL itself does.
+_stop_boot_animation() {
+    pidof screen_boot >/dev/null 2>&1 || return 0
+    /etc/gl_screen/platform.sh kill_boot >/dev/null 2>&1
+}
+
+# Cancel window for the touchscreen SIM swap. Succeeds only if nobody tapped;
+# an unreadable screen counts as a cancel.
+_sim_swap_confirm() {
+    _screen_splash confirm
+    /usr/bin/blue-merle-touch --wait-tap 5
+    [ "$?" = "1" ] && return 0
+    _screen_msg "SIM swap: cancelled."
+    _screen_restore_display
+    return 1
 }
 
 # The screen may be asleep: a frame drawn then would never be seen.
@@ -214,17 +232,23 @@ _verify_imeis() {
 
 _ESIM_LOG=/root/esim/log.txt
 
-# GL's eSIM agent logs the IMEI, and log exports include that file. Blank the
-# factory values, rewriting in place so an open writer keeps the same file.
-SCRUB_FACTORY_IMEIS() {
-    local _key _imei _clean
+# GL's eSIM agent logs the IMEI, and log exports include that file. Blank every
+# standalone 15-digit number (IMEIs, and IMSIs, which have the same length),
+# rewriting in place so an open writer keeps the same file.
+SCRUB_ESIM_LOG() {
+    local _clean
     [ -f "$_ESIM_LOG" ] || return 0
-    for _key in slot1_imei slot2_imei; do
-        _imei=$(uci -q get "blue-merle.factory.${_key}")
-        [ -n "$_imei" ] && grep -q "$_imei" "$_ESIM_LOG" || continue
-        _clean=$(sed "s/${_imei}/000000000000000/g" "$_ESIM_LOG") || continue
-        printf '%s\n' "$_clean" > "$_ESIM_LOG"
-    done
+    _clean=$(awk '{
+        out = ""
+        while (match($0, /[0-9]+/)) {
+            num = substr($0, RSTART, RLENGTH)
+            if (RLENGTH == 15) num = "000000000000000"
+            out = out substr($0, 1, RSTART - 1) num
+            $0 = substr($0, RSTART + RLENGTH)
+        }
+        print out $0
+    }' "$_ESIM_LOG") || return 0
+    printf '%s\n' "$_clean" > "$_ESIM_LOG"
 }
 
 # Write both IMEIs, persist all NV changes to flash, and refresh WebUI.
@@ -238,7 +262,7 @@ SET_IMEIS() {
     SET_IMEI_SLOT2 "$imei2" || return 1
     _at AT+QPRTPARA=1 >/dev/null 2>&1
     _verify_imeis "$imei1" "$imei2" || return 1
-    SCRUB_FACTORY_IMEIS
+    SCRUB_ESIM_LOG
     # Refresh WebUI for both slots.
     for _slot in 1 2; do
         ubus call cellular.network update_status \

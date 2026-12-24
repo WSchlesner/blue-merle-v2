@@ -204,6 +204,10 @@ cat > "$CONTROL_DIR/prerm" <<'PRERM'
 /etc/init.d/blue-merle-sim-swap disable 2>/dev/null
 /etc/init.d/blue-merle-volatile-macs disable 2>/dev/null
 
+# On upgrade the identity must not change: restoring would transmit the
+# factory IMEIs. "$*" because the SDK build passes the word as $2.
+case " $* " in *" upgrade "*) exit 0 ;; esac
+
 [ -x /usr/bin/blue-merle ] && /usr/bin/blue-merle restore --keep-options 2>/dev/null
 exit 0
 PRERM
@@ -213,6 +217,9 @@ PRERM
 cat > "$CONTROL_DIR/postrm" <<'POSTRM'
 #!/bin/sh
 [ -n "${IPKG_INSTROOT}" ] && exit 0
+
+# Keep state (including a pending SIM swap) across upgrades.
+case " $* " in *" upgrade "*) exit 0 ;; esac
 
 for _radio in wifi0 wifi1 wifi2; do
     uci -q set "wireless.${_radio}.random_bssid=1" 2>/dev/null

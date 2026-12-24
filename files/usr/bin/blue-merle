@@ -52,6 +52,13 @@ _save_factory_state() {
     fi
 
     # All data saved — nothing to do.
+    # Saved separately: installs before LAN rotation have no lan_mac. It was
+    # never rotated then, so the current value is still the factory one.
+    if [ -n "$existing" ] && [ -z "$(_get_factory lan_mac)" ]; then
+        uci -c /etc/config set blue-merle.factory.lan_mac="$(READ_LAN_MAC)"
+        uci -c /etc/config commit blue-merle
+    fi
+
     [ -n "$existing" ] && [ -n "$existing_key" ] && [ "$_need_sta" = "0" ] && return 0
 
     echo "blue-merle: capturing factory state..."
@@ -95,6 +102,7 @@ _save_factory_state() {
         uci -c /etc/config set blue-merle.factory.guest5g_mac="$guest5g_mac"
         uci -c /etc/config set blue-merle.factory.guest6g_mac="$guest6g_mac"
         uci -c /etc/config set blue-merle.factory.sta_mac="$sta_mac"
+        uci -c /etc/config set blue-merle.factory.lan_mac="$(READ_LAN_MAC)"
         uci -c /etc/config set blue-merle.factory.wifi2g_ssid="$wifi2g_ssid"
         uci -c /etc/config set blue-merle.factory.wifi5g_ssid="$wifi5g_ssid"
         uci -c /etc/config set blue-merle.factory.wifi6g_ssid="$wifi6g_ssid"
@@ -178,12 +186,11 @@ _print_status() {
     echo "Active data slot: $(READ_ACTIVE_SLOT)"
     echo ""
     echo "=== Network ==="
-    echo "  Slot 1 registration: $(_decode_reg_stat "$(_read_reg_stat 1)")"
-    echo "  Slot 2 registration: $(_decode_reg_stat "$(_read_reg_stat 2)")"
-    local _operator
-    _operator=$(READ_OPERATOR)
-    [ -n "$_operator" ] && echo "  Operator: $_operator"
-    echo "  Signal:   $(READ_SIGNAL)"
+    local _slot
+    for _slot in 1 2; do
+        echo "  Slot ${_slot}: $(_decode_reg_stat "$(_read_reg_stat "$_slot")")," \
+            "operator $(READ_OPERATOR "$_slot"), signal $(READ_SIGNAL "$_slot")"
+    done
     echo ""
     echo "=== MAC addresses ==="
     for _iface in wifi2g wifi5g wifi6g guest2g guest5g guest6g sta; do
@@ -191,7 +198,7 @@ _print_status() {
         _mac=$(uci -q get "wireless.${_iface}.macaddr" 2>/dev/null)
         [ -n "$_mac" ] && echo "  ${_iface}: $_mac"
     done
-    echo "  LAN/eth: $(uci -q get network.@device[0].macaddr 2>/dev/null)"
+    echo "  LAN/eth: $(READ_LAN_MAC)"
     echo ""
     echo "=== SSIDs ==="
     for _iface in wifi2g wifi5g wifi6g; do
@@ -453,6 +460,7 @@ case "$_slot1_mode" in random|deterministic|static) ;; *) _slot1_mode="random" ;
 _slot2_mode=$(uci -q get blue-merle.options.imei_mode_slot2 2>/dev/null)
 case "$_slot2_mode" in random|deterministic|static) ;; *) _slot2_mode="random" ;; esac
 _reboot=0
+_keep_options=0
 
 for _arg in "$@"; do
     case "$_arg" in
@@ -462,6 +470,7 @@ for _arg in "$@"; do
         --slot1=*)       _slot1_mode="${_arg#--slot1=}" ;;
         --slot2=*)       _slot2_mode="${_arg#--slot2=}" ;;
         --reboot)        _reboot=1 ;;
+        --keep-options)  _keep_options=1 ;;
         --help)          cmd="help" ;;
         --*)             echo "blue-merle: unknown option '$_arg'" >&2; exit 1 ;;
     esac
@@ -624,6 +633,7 @@ case "$cmd" in
             uci -q set "repeater.@network[0].macaddr=r,${_sta_mac}" 2>/dev/null
             uci commit repeater 2>/dev/null
         fi
+        SET_LAN_MAC "$(_get_factory lan_mac)"
         # Re-enable GL-iNet's BSSID randomization now that we've cleared our MACs.
         RESTORE_RANDOM_BSSID
         uci commit wireless
@@ -673,6 +683,15 @@ case "$cmd" in
             printf '%s' "$_fhost" > /proc/sys/kernel/hostname
             uci set system.@system[0].hostname="$_fhost"
             uci commit system
+        fi
+
+        # Otherwise the next start would randomize the restored identity again.
+        # Package removal and upgrade pass --keep-options.
+        if [ "$_keep_options" = "0" ]; then
+            uci set blue-merle.options=blue-merle
+            uci set blue-merle.options.randomize_on_boot=0
+            uci commit blue-merle
+            echo "blue-merle: 'randomize identity on boot' is now OFF."
         fi
 
         _reg_ok=1

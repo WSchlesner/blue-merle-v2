@@ -33,6 +33,8 @@ case "$1" in
         _macguest5g=$(uci -q get wireless.guest5g.macaddr 2>/dev/null)
         _macguest6g=$(uci -q get wireless.guest6g.macaddr 2>/dev/null)
         _host=$(uci -q get system.@system[0].hostname 2>/dev/null)
+        _lan=$(READ_LAN_MAC)
+        _flan=$(uci -q get blue-merle.factory.lan_mac 2>/dev/null)
         _key=$(uci -q get wireless.wifi2g.key 2>/dev/null)
         _gkey=$(uci -q get wireless.guest2g.key 2>/dev/null)
         _fi1=$(uci -q get blue-merle.factory.slot1_imei 2>/dev/null)
@@ -66,7 +68,8 @@ case "$1" in
         _radio=$(READ_RADIO_STATE)
         _last_error=$(cat "$_ERROR_FILE" 2>/dev/null)
         _pending=$([ -f /etc/blue-merle.sim-swap-pending ] && printf '1' || printf '0')
-        printf '{"radio":"%s","last_error":"%s","swap_pending":"%s","imei1":"%s","imei2":"%s","ssid":"%s","guest_ssid":"%s","mac_2g":"%s","mac_5g":"%s","mac_6g":"%s","mac_sta":"%s","mac_guest2g":"%s","mac_guest5g":"%s","mac_guest6g":"%s","hostname":"%s","wifi2g_key":"%s","guest2g_key":"%s","factory_i1":"%s","factory_i2":"%s","factory_ssid":"%s","factory_guest_ssid":"%s","factory_host":"%s","factory_mac_2g":"%s","factory_mac_5g":"%s","factory_mac_6g":"%s","factory_mac_sta":"%s","factory_mac_guest2g":"%s","factory_mac_guest5g":"%s","factory_mac_guest6g":"%s","factory_wifi2g_key":"%s","factory_guest2g_key":"%s","opt_mac":"%s","opt_ssid":"%s","opt_hostname":"%s","opt_password":"%s","opt_boot":"%s","imei_mode_slot1":"%s","imei_mode_slot2":"%s","static_imei_slot1":"%s","static_imei_slot2":"%s","register_timeout":"%s","last_imei_rotate":"%s","last_wireless_rotate":"%s","touch_enabled":"%s","installed":%s}\n' \
+        printf '{"mac_lan":"%s","factory_mac_lan":"%s","radio":"%s","last_error":"%s","swap_pending":"%s","imei1":"%s","imei2":"%s","ssid":"%s","guest_ssid":"%s","mac_2g":"%s","mac_5g":"%s","mac_6g":"%s","mac_sta":"%s","mac_guest2g":"%s","mac_guest5g":"%s","mac_guest6g":"%s","hostname":"%s","wifi2g_key":"%s","guest2g_key":"%s","factory_i1":"%s","factory_i2":"%s","factory_ssid":"%s","factory_guest_ssid":"%s","factory_host":"%s","factory_mac_2g":"%s","factory_mac_5g":"%s","factory_mac_6g":"%s","factory_mac_sta":"%s","factory_mac_guest2g":"%s","factory_mac_guest5g":"%s","factory_mac_guest6g":"%s","factory_wifi2g_key":"%s","factory_guest2g_key":"%s","opt_mac":"%s","opt_ssid":"%s","opt_hostname":"%s","opt_password":"%s","opt_boot":"%s","imei_mode_slot1":"%s","imei_mode_slot2":"%s","static_imei_slot1":"%s","static_imei_slot2":"%s","register_timeout":"%s","last_imei_rotate":"%s","last_wireless_rotate":"%s","touch_enabled":"%s","installed":%s}\n' \
+            "${_lan:----}" "${_flan:----}" \
             "$_radio" "$(_js "$_last_error")" "$_pending" \
             "${_imei1:----}" "${_imei2:----}" \
             "$(_js "${_ssid:----}")" "$(_js "${_gssid:----}")" \
@@ -120,10 +123,10 @@ case "$1" in
         _imsi2=$(_slot_imsi 2)
         _net1=$(_decode_reg_stat "$(_read_reg_stat 1)")
         _net2=$(_decode_reg_stat "$(_read_reg_stat 2)")
-        _operator=$(READ_OPERATOR)
-        _signal=$(READ_SIGNAL)
-        printf '{"slot1":"%s","slot2":"%s","reg1":"%s","reg2":"%s","operator":"%s","signal":"%s"}\n' \
-            "$_imsi1" "$_imsi2" "$_net1" "$_net2" "$(_js "$_operator")" "$_signal"
+        printf '{"slot1":"%s","slot2":"%s","reg1":"%s","reg2":"%s","operator1":"%s","signal1":"%s","operator2":"%s","signal2":"%s"}\n' \
+            "$_imsi1" "$_imsi2" "$_net1" "$_net2" \
+            "$(_js "$(READ_OPERATOR 1)")" "$(READ_SIGNAL 1)" \
+            "$(_js "$(READ_OPERATOR 2)")" "$(READ_SIGNAL 2)"
         ;;
     set:*)
         _kv="${1#set:}"

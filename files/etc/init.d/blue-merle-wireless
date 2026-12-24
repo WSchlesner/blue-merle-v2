@@ -19,6 +19,15 @@ STOP=99
 
 start() {
     _opt_enabled randomize_on_boot || return 0
+    # Record dates in local time; the system service has not set TZ yet.
+    TZ=$(uci -q get system.@system[0].timezone)
+    export TZ
+    # Older installs: save the factory LAN MAC before it is first changed.
+    if [ -n "$(uci -q get blue-merle.factory.slot1_imei)" ] \
+        && [ -z "$(uci -q get blue-merle.factory.lan_mac)" ]; then
+        uci set "blue-merle.factory.lan_mac=$(READ_LAN_MAC)"
+        uci commit blue-merle
+    fi
     _opt_enabled randomize_mac      && RANDOMIZE_MACADDR
     _opt_enabled randomize_ssid     && RANDOMIZE_SSID
     _opt_enabled randomize_hostname && RANDOMIZE_HOSTNAME

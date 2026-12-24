@@ -93,7 +93,7 @@ return view.extend({
         }
 
         function handleRestore() {
-            if (!window.confirm('Restore all factory values?\nThis will reveal your real device identity.'))
+            if (!window.confirm('Restore all factory values?\nThis will reveal your real device identity and turn off randomization on boot.'))
                 return;
             startCountdown('Restore started.', 150);
             exec('restore').catch(function(e) {
@@ -398,6 +398,7 @@ return view.extend({
                         row('2.4 GHz Guest BSSID', st.mac_guest2g, st.factory_mac_guest2g),
                         row('5 GHz Guest BSSID', st.mac_guest5g, st.factory_mac_guest5g),
                         row('6 GHz Guest BSSID', st.mac_guest6g, st.factory_mac_guest6g),
+                        row('LAN MAC (after restart)', st.mac_lan, st.factory_mac_lan),
                         row('Hostname', st.hostname, st.factory_host),
                         passwordRow('Main WiFi Password', st.wifi2g_key, st.factory_wifi2g_key),
                         passwordRow('Guest WiFi Password', st.guest2g_key, st.factory_guest2g_key)
@@ -552,9 +553,11 @@ return view.extend({
             net1El.style.color = netColor(r.reg1 || '');
             net2El.textContent = r.reg2 || 'unavailable';
             net2El.style.color = netColor(r.reg2 || '');
-            var info = [];
-            if (r.operator) info.push('Operator: ' + r.operator);
-            if (r.signal && r.signal !== 'unknown') info.push('Signal: ' + r.signal);
+            var info = [ 1, 2 ].map(function(n) {
+                var op = r['operator' + n], sig = r['signal' + n];
+                if (!op) return '';
+                return 'Slot ' + n + ': ' + op + (sig && sig !== 'unknown' ? ' ' + sig : '');
+            }).filter(Boolean);
             netInfoEl.textContent = info.join('  ·  ');
         }).catch(function() {
             imsi1El.textContent = 'No SIM Detected';

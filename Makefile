@@ -19,7 +19,8 @@ endef
 define Package/blue-merle-v2/description
 	blue-merle enhances anonymity and reduces forensic traceability of the
 	GL-iNet GL-E5800 (Mudi 7) 5G mobile Wi-Fi router by randomizing IMEI,
-	MAC addresses, SSID, hostname, and Wi-Fi password on every boot or on demand.
+	MAC addresses, SSID, hostname, and Wi-Fi password on every boot or on demand;
+	IMEIs change only when you ask.
 endef
 
 # Local source package — no PKG_SOURCE tarball, so stage src/ into the
@@ -107,7 +108,7 @@ _abort_model() {
 
 _abort_version() {
 	echo ""
-	echo "blue-merle v2 has been tested on GL-E5800 firmware 4.8.3 and 4.8.5 only."
+	echo "blue-merle v2 has been tested on GL-E5800 firmware 4.8.3, 4.8.5 and 4.10.x only."
 	if [ -f /etc/glversion ]; then
 		echo "Detected firmware: $$(cat /etc/glversion)"
 	fi
@@ -130,7 +131,7 @@ fi
 if [ -f /etc/glversion ]; then
 	GL_VERSION="$$(cat /etc/glversion)"
 	case "$$GL_VERSION" in
-		4.8.3|4.8.5)
+		4.8.3|4.8.5|4.10.*)
 			echo "Firmware $$GL_VERSION confirmed supported."
 			;;
 		4.8.*)
@@ -206,7 +207,7 @@ define Package/blue-merle-v2/prerm
 /etc/init.d/blue-merle-volatile-macs disable 2>/dev/null
 
 # Restore factory IMEIs, MACs, SSIDs, and hostname while the binary still exists.
-[ -x /usr/bin/blue-merle ] && /usr/bin/blue-merle restore 2>/dev/null
+[ -x /usr/bin/blue-merle ] && /usr/bin/blue-merle restore --keep-options 2>/dev/null
 
 exit 0
 endef

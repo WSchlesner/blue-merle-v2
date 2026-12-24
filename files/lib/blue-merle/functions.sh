@@ -33,6 +33,17 @@ _screen_splash() {
         _i=$((_i + 1))
     done
     cat "$frame" > /dev/fb0 2>/dev/null
+    _screen_wake
+}
+
+# The screen may be asleep: a frame drawn then would never be seen.
+_screen_wake() {
+    local _bl
+    for _bl in /sys/class/backlight/*; do
+        [ -w "$_bl/brightness" ] || continue
+        echo 0 > "$_bl/bl_power" 2>/dev/null
+        [ "$(cat "$_bl/brightness")" = "0" ] && cat "$_bl/max_brightness" > "$_bl/brightness"
+    done
 }
 
 # Restart gl_screen so the normal touchscreen UI returns.
@@ -201,6 +212,21 @@ _verify_imeis() {
     return 1
 }
 
+_ESIM_LOG=/root/esim/log.txt
+
+# GL's eSIM agent logs the IMEI, and log exports include that file. Blank the
+# factory values, rewriting in place so an open writer keeps the same file.
+SCRUB_FACTORY_IMEIS() {
+    local _key _imei _clean
+    [ -f "$_ESIM_LOG" ] || return 0
+    for _key in slot1_imei slot2_imei; do
+        _imei=$(uci -q get "blue-merle.factory.${_key}")
+        [ -n "$_imei" ] && grep -q "$_imei" "$_ESIM_LOG" || continue
+        _clean=$(sed "s/${_imei}/000000000000000/g" "$_ESIM_LOG") || continue
+        printf '%s\n' "$_clean" > "$_ESIM_LOG"
+    done
+}
+
 # Write both IMEIs, persist all NV changes to flash, and refresh WebUI.
 # $1 = Slot 1 IMEI (field 7), $2 = Slot 2/eSIM IMEI (field 11)
 # The result reflects the modem only. Callers leave RF off on failure, so the
@@ -212,6 +238,7 @@ SET_IMEIS() {
     SET_IMEI_SLOT2 "$imei2" || return 1
     _at AT+QPRTPARA=1 >/dev/null 2>&1
     _verify_imeis "$imei1" "$imei2" || return 1
+    SCRUB_FACTORY_IMEIS
     # Refresh WebUI for both slots.
     for _slot in 1 2; do
         ubus call cellular.network update_status \
@@ -345,14 +372,14 @@ _read_reg_stat() {
 }
 
 # Operator name (long alphanumeric form) — empty when not registered.
-READ_OPERATOR() {
-    _at 'AT+COPS?' | tr -d '\r' | sed -n 's/.*+COPS: [0-9],[0-9],"\([^"]*\)".*/\1/p'
+READ_OPERATOR() {  # $1 = slot (default 1)
+    gl_modem -B "$BUS" -U "${1:-1}" AT 'AT+COPS?' | tr -d '\r' | sed -n 's/.*+COPS: [0-9],[0-9],"\([^"]*\)".*/\1/p'
 }
 
 # Signal strength: +CSQ 0-31 mapped to dBm (-113 + 2×csq); 99 = unknown.
 READ_SIGNAL() {
     local csq
-    csq=$(_at 'AT+CSQ' | tr -d '\r' | grep -o '+CSQ: [0-9]*' | grep -o '[0-9]*$')
+    csq=$(gl_modem -B "$BUS" -U "${1:-1}" AT 'AT+CSQ' | tr -d '\r' | grep -o '+CSQ: [0-9]*' | grep -o '[0-9]*$')
     case "$csq" in
         ''|99) echo "unknown" ;;
         *)     echo "$(( -113 + 2 * csq )) dBm" ;;
@@ -450,6 +477,39 @@ MAC_GEN() {
 MAC_GEN_ROUTER()  { MAC_GEN routers "$1"; }
 MAC_GEN_CLIENT()  { MAC_GEN clients; }
 
+# ── LAN MAC ──────────────────────────────────────────────────────────────────
+# br-lan's address is visible to every client, wired or Wi-Fi. It is applied
+# when the network starts, so a manual rotation takes effect after a restart.
+
+# UCI device indexes that carry the LAN MAC.
+_lan_devices() {
+    local _i
+    for _i in 0 1 2 3; do
+        case "$(uci -q get "network.@device[${_i}].name")" in
+            br-lan|eth0) echo "$_i" ;;
+        esac
+    done
+}
+
+# $1 = MAC to set on every LAN device
+SET_LAN_MAC() {
+    local _i
+    [ -n "$1" ] || return 0
+    for _i in $(_lan_devices); do
+        uci set "network.@device[${_i}].macaddr=$1"
+    done
+    uci commit network
+}
+
+# Current LAN MAC, or empty.
+READ_LAN_MAC() {
+    local _i
+    for _i in $(_lan_devices); do
+        uci -q get "network.@device[${_i}].macaddr"
+        return
+    done
+}
+
 # ── Wireless UCI randomization ────────────────────────────────────────────────
 # Mudi 7 uses named interfaces (wifi2g / wifi5g / wifi6g / sta / guest*g).
 
@@ -472,6 +532,7 @@ RANDOMIZE_MACADDR() {
         uci get "wireless.${_iface}" >/dev/null 2>&1 && \
             uci set "wireless.${_iface}.macaddr=$(MAC_GEN_ROUTER "$_BM_ROUTER_OUI")"
     done
+    SET_LAN_MAC "$(MAC_GEN_ROUTER "$_BM_ROUTER_OUI")"
     # STA (repeater upstream): client-class OUI MAC; keep repeater config in sync.
     # repeater.@network[0].macaddr uses GL-iNet's r, prefix format.
     # repeater.@main[0].macaddr is a device-management field — do not touch.

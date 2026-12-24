@@ -85,7 +85,7 @@ return view.extend({
         }
 
         function handleRotateWireless() {
-            startCountdown('Wireless rotation started — applying new MACs/SSIDs…', 20);
+            startCountdown('Rotating Wireless/System identifiers…', 20);
             exec('rotate_wireless').catch(function(e) {
                 if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
                 showNotice('Error: ' + e.message, true);
@@ -125,14 +125,6 @@ return view.extend({
         }
 
         // cur can be a string or a pre-built Element (for async fields like IMSI)
-        // LAN MAC row label: explains a saved address the network is not using yet.
-        function lanLabel(pending) {
-            if (!pending) return 'LAN MAC';
-            return E('div', {}, [ 'LAN MAC',
-                E('div', { 'style': 'font-weight:normal;font-size:.82em;color:#b45309' },
-                    [ 'New address ' + pending + ' takes effect after a restart.' ]) ]);
-        }
-
         function row(label, cur, fac) {
             var curStr = typeof cur === 'string' ? cur : null;
             var isRotated = curStr && fac && fac !== '—' && curStr !== fac;
@@ -414,7 +406,7 @@ return view.extend({
                         row('2.4 GHz Guest BSSID', st.mac_guest2g, st.factory_mac_guest2g),
                         row('5 GHz Guest BSSID', st.mac_guest5g, st.factory_mac_guest5g),
                         row('6 GHz Guest BSSID', st.mac_guest6g, st.factory_mac_guest6g),
-                        row(lanLabel(st.mac_lan_pending), st.mac_lan, st.factory_mac_lan),
+                        row('LAN MAC', st.mac_lan, st.factory_mac_lan),
                         row('Hostname', st.hostname, st.factory_host),
                         passwordRow('Main WiFi Password', st.wifi2g_key, st.factory_wifi2g_key),
                         passwordRow('Guest WiFi Password', st.guest2g_key, st.factory_guest2g_key)
@@ -531,7 +523,8 @@ return view.extend({
                 [ 'Blue Merle v2 — version ' + (st.version || 'unknown') ])
         ].concat(log ? [
             // ── Last command log ──────────────────────────────────────────────
-            section('Last Command Log', [
+            E('details', { 'style': 'margin-top:1em' }, [
+                E('summary', { 'style': 'cursor:pointer' }, [ 'Last command log' ]),
                 E('pre', { 'style': 'background:#f4f4f4;padding:10px;font-size:11px;overflow-x:auto;' +
                     'border:1px solid #ddd;border-radius:3px;margin:0;white-space:pre-wrap' }, [ log ])
             ])

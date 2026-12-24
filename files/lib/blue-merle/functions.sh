@@ -632,6 +632,7 @@ RANDOMIZE_HOSTNAME() {
 WIFI_RELOAD() {
     uci commit wireless
     sleep 1
-    wifi reload
+    # GL's driver tools print dozens of harmless errors here.
+    wifi reload >/dev/null 2>&1
     /etc/init.d/dnsmasq restart 2>/dev/null
 }

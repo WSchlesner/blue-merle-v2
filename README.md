@@ -334,7 +334,7 @@ Every rotation picks **one router identity** - a single vendor OUI plus its SSID
 
 GL-iNet's own `random_bssid` feature is disabled at install (it generates UA MACs on its own schedule) and re-enabled at uninstall. Hostname becomes `router-XXXX`; main and guest networks get independent random 12-hex-character passwords.
 
-The **LAN MAC** (visible to wired and Wi-Fi clients) is rotated too, but it is applied only when the network starts. A rotation at boot takes effect immediately. After **Rotate Wireless/System**, `blue-merle rotate-wireless` or a restore, the old address stays in use until you restart the Mudi; the admin page shows the pending address under **LAN MAC** until then. Changing it live would drop every connected client, including your admin session.
+The **LAN MAC** (visible to wired and Wi-Fi clients) is rotated too. It takes effect when Wi-Fi reloads after **Rotate Wireless/System**, `blue-merle rotate-wireless` or a restore, and at startup for a rotation on boot.
 
 ### Volatile client MACs
 

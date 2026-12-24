@@ -167,13 +167,25 @@ SET_IMEI_SLOT2() {
     return 0
 }
 
+# Succeed only if the modem reports exactly these IMEIs.
+# $1 = Slot 1 IMEI, $2 = Slot 2/eSIM IMEI
+_verify_imeis() {
+    [ "$(READ_IMEI)" = "$1" ] && [ "$(READ_IMEI_SLOT2)" = "$2" ] && return 0
+    echo "blue-merle: modem does not report the IMEIs just written" >&2
+    return 1
+}
+
 # Write both IMEIs, persist all NV changes to flash, and refresh WebUI.
 # $1 = Slot 1 IMEI (field 7), $2 = Slot 2/eSIM IMEI (field 11)
+# The result reflects the modem only. Callers leave RF off on failure, so the
+# best-effort WebUI refresh must never decide it (cellular.network may not be
+# ready yet early in boot).
 SET_IMEIS() {
     local imei1="$1" imei2="$2" _slot
     SET_IMEI_SLOT1 "$imei1" || return 1
     SET_IMEI_SLOT2 "$imei2" || return 1
     _at AT+QPRTPARA=1 >/dev/null 2>&1
+    _verify_imeis "$imei1" "$imei2" || return 1
     # Refresh WebUI for both slots.
     for _slot in 1 2; do
         ubus call cellular.network update_status \
@@ -181,6 +193,7 @@ SET_IMEIS() {
         ubus call cellular.network update_info \
             "{\"bus\":\"CPU\",\"slot\":${_slot}}" >/dev/null 2>&1
     done
+    return 0
 }
 
 GENERATE_IMEI() {

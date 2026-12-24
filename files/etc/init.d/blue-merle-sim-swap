@@ -53,10 +53,10 @@ start() {
 
     _screen_msg "SIM swap: completing final IMEI write..."
 
-    # Read state then delete immediately — Stage 2 must never repeat on next boot.
+    # The pending file stays until the final IMEIs are verified, so a failed
+    # Stage 2 is retried on the next boot.
     local SLOT1_MODE="" SLOT2_MODE="" OLD_IMSI1="" OLD_IMSI2=""
     . /etc/blue-merle.sim-swap-pending
-    rm -f /etc/blue-merle.sim-swap-pending
 
     # Snapshot registration state before touching RF — tells us whether the
     # throwaway IMEI managed to register during the S23-S25 window.
@@ -101,6 +101,7 @@ start() {
         _screen_splash error
         return 1
     }
+    rm -f /etc/blue-merle.sim-swap-pending
 
     date '+%Y-%m-%d %H:%M (sim-swap)' > /etc/blue-merle.last_imei_rotate
 

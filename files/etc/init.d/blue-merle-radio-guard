@@ -12,6 +12,8 @@
 START=16
 
 start() {
+    # A warning describes one startup only.
+    rm -f "$_GUARD_WARNING"
     [ -f /etc/blue-merle.sim-swap-pending ] || _airplane_mode_on || return 0
     RADIO_GUARD
 }

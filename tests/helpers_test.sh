@@ -93,4 +93,10 @@ check "a later clean startup clears the warning" "" "$(guard 0 0)"
 check "radio stays on: warns" "The radio could not" "$(guard 1 1)"
 check "status records before and after" "radio_before=1 radio_after=1" "$(cut -d' ' -f2- "$_GUARD_STATUS")"
 
+# A startup that needs no guard drops the previous warning.
+eval "$(grep -v '^\. ' "$(dirname "$0")/../files/etc/init.d/blue-merle-radio-guard")"
+_airplane_mode_on() { return 1; }
+echo old > "$_GUARD_WARNING"; start
+check "normal startup drops an old warning" "gone" "$([ -f "$_GUARD_WARNING" ] && echo kept || echo gone)"
+
 exit "$FAILS"

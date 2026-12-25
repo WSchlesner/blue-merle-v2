@@ -535,6 +535,21 @@ _early_cfun() {
     echo "$reply" | grep -o 'CFUN: [0-9]' | head -1 | grep -o '[0-9]$'
 }
 
+# CFUN once the radio-off command has taken effect. The modem can stay silent
+# while applying it, so keep asking for up to 10 s and repeat the command if it
+# reports anything else.
+_guard_readback() {
+    local val="" end
+    end=$(( $(_uptime) + 10 ))
+    while [ "$(_uptime)" -lt "$end" ]; do
+        val=$(_early_cfun)
+        [ "$val" = "4" ] && break
+        [ -n "$val" ] && _early_at 'AT+CFUN=4' >/dev/null 2>&1
+        sleep 1
+    done
+    echo "$val"
+}
+
 # Turn the radio off as soon as the modem answers, and note whether it was
 # already on. CFUN 0 means not started yet, 1 on, 4 off.
 RADIO_GUARD() {
@@ -545,7 +560,7 @@ RADIO_GUARD() {
         sleep 1
     done
     [ -n "$before" ] && _early_at 'AT+CFUN=4' >/dev/null 2>&1
-    after=$(_early_cfun)
+    after=$(_guard_readback)
     printf 'uptime=%s radio_before=%s radio_after=%s\n' \
         "$(_uptime)" "${before:-none}" "${after:-none}" > "$_GUARD_STATUS"
     _guard_verdict "$before" "$after"

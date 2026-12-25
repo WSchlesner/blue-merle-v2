@@ -70,16 +70,24 @@ _uptime() { _t=$(cat "$DIR/clock"); echo $((_t + 1)) > "$DIR/clock"; echo "$_t";
 sleep() { :; }
 _early_at() {
     case "$1" in
-        'AT+CFUN?') printf '+CFUN: %s\r\nOK\n' "$(cat "$DIR/cfun")" ;;
+        'AT+CFUN?')
+            _b=$(cat "$DIR/busy")
+            if [ "$_b" -gt 0 ] && [ "$(cat "$DIR/cfun")" = 4 ]; then
+                echo $((_b - 1)) > "$DIR/busy"; return 0
+            fi
+            printf '+CFUN: %s\r\nOK\n' "$(cat "$DIR/cfun")" ;;
         'AT+CFUN=4') [ "$STUCK" = 1 ] || echo 4 > "$DIR/cfun" ;;
     esac
 }
-guard() {  # $1 = starting CFUN, $2 = 1 if the radio ignores the command
+guard() {  # $1 = starting CFUN, $2 = 1 if the radio ignores the command,
+           # $3 = queries left unanswered while the radio turns off
     echo 100 > "$DIR/clock"; echo "$1" > "$DIR/cfun"; STUCK=$2
+    echo "${3:-0}" > "$DIR/busy"
     RADIO_GUARD
     cat "$_GUARD_WARNING" 2>/dev/null | cut -c1-19
 }
 check "radio not started: off, no warning" "" "$(guard 0 0)"
+check "modem busy after the command: no warning" "" "$(guard 0 0 3)"
 check "radio already on: warns" "The radio was on br" "$(guard 1 0)"
 check "a later clean startup clears the warning" "" "$(guard 0 0)"
 check "radio stays on: warns" "The radio could not" "$(guard 1 1)"

@@ -68,6 +68,7 @@ done
 _GUARD_STATUS="$DIR/status"; _GUARD_WARNING="$DIR/warning"
 _uptime() { _t=$(cat "$DIR/clock"); echo $((_t + 1)) > "$DIR/clock"; echo "$_t"; }
 sleep() { :; }
+_stamp() { cat "$DIR/clock"; }
 _early_at() {
     case "$1" in
         'AT+CFUN?')
@@ -91,7 +92,8 @@ check "modem busy after the command: no warning" "" "$(guard 0 0 3)"
 check "radio already on: warns" "The radio was on br" "$(guard 1 0)"
 check "a later clean startup clears the warning" "" "$(guard 0 0)"
 check "radio stays on: warns" "The radio could not" "$(guard 1 1)"
-check "status records before and after" "radio_before=1 radio_after=1" "$(cut -d' ' -f2- "$_GUARD_STATUS")"
+check "status records before and after" "radio_before=1 radio_after=1" "$(cut -d' ' -f2,3 "$_GUARD_STATUS")"
+check "status records when the command went out" "start=100 answered=102 sent=102" "$(cut -d' ' -f4- "$_GUARD_STATUS")"
 
 # A startup that needs no guard drops the previous warning.
 eval "$(grep -v '^\. ' "$(dirname "$0")/../files/etc/init.d/blue-merle-radio-guard")"

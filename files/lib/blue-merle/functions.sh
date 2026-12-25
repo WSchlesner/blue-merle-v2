@@ -517,6 +517,8 @@ _airplane_mode_on() { [ "$(uci -q get glconfig.general.airplane_mode)" = "1" ]; 
 
 _uptime() { cut -d. -f1 /proc/uptime; }
 
+_stamp() { cut -d' ' -f1 /proc/uptime; }
+
 # One AT command before GL's services exist: straight to the modem port.
 # A subshell, so a failed open cannot end the caller.
 _early_at() (
@@ -553,16 +555,22 @@ _guard_readback() {
 # Turn the radio off as soon as the modem answers, and note whether it was
 # already on. CFUN 0 means not started yet, 1 on, 4 off.
 RADIO_GUARD() {
-    local before="" after="" end
+    local before="" after="" end start answered="" sent=""
+    start=$(_stamp)
     end=$(( $(_uptime) + 30 ))
     while [ "$(_uptime)" -lt "$end" ]; do
         before=$(_early_cfun) && [ -n "$before" ] && break
         sleep 1
     done
-    [ -n "$before" ] && _early_at 'AT+CFUN=4' >/dev/null 2>&1
+    if [ -n "$before" ]; then
+        answered=$(_stamp)
+        _early_at 'AT+CFUN=4' >/dev/null 2>&1
+        sent=$(_stamp)
+    fi
     after=$(_guard_readback)
-    printf 'uptime=%s radio_before=%s radio_after=%s\n' \
-        "$(_uptime)" "${before:-none}" "${after:-none}" > "$_GUARD_STATUS"
+    printf 'uptime=%s radio_before=%s radio_after=%s start=%s answered=%s sent=%s\n' \
+        "$(_uptime)" "${before:-none}" "${after:-none}" \
+        "$start" "${answered:-none}" "${sent:-none}" > "$_GUARD_STATUS"
     _guard_verdict "$before" "$after"
 }
 

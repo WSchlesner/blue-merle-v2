@@ -326,7 +326,11 @@ return view.extend({
         var page = E('div', { 'class': 'cbi-map' }, [
             E('h2', {}, [ 'Blue Merle — Identity Randomization' ]),
             noticeEl,
-            st.radio === 'off' ? E('div', { 'class': 'alert-message error', 'style': 'margin-bottom:1em' }, [
+            // Radios off on purpose: not a failure, and no recovery steps.
+            st.radio === 'off' && st.airplane === '1' && !st.last_error ?
+            E('div', { 'class': 'alert-message notice', 'style': 'margin-bottom:1em' }, [
+                'Airplane mode is on, so the radios are off.'
+            ]) : st.radio === 'off' ? E('div', { 'class': 'alert-message error', 'style': 'margin-bottom:1em' }, [
                 E('strong', {}, [ 'The radios are OFF. ' ]),
                 'The Mudi will not connect. ',
                 st.last_error ? 'Last error: ' + st.last_error + '. ' : '',

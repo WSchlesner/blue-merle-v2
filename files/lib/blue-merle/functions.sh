@@ -33,8 +33,11 @@ _screen_splash() {
         _i=$((_i + 1))
     done
     _stop_boot_animation
+    # Drawn twice: before, so waking does not flash the old screen; after,
+    # in case the sleeping panel dropped the first copy.
     cat "$frame" > /dev/fb0 2>/dev/null
     _screen_wake
+    cat "$frame" > /dev/fb0 2>/dev/null
 }
 
 # GL's startup bar draws over our frames; end it the way GL itself does.
@@ -59,6 +62,8 @@ _sim_swap_confirm() {
 # The screen may be asleep: a frame drawn then would never be seen.
 _screen_wake() {
     local _bl
+    # gl_screen puts the panel to sleep apart from the backlight.
+    echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null
     for _bl in /sys/class/backlight/*; do
         [ -w "$_bl/brightness" ] || continue
         echo 0 > "$_bl/bl_power" 2>/dev/null

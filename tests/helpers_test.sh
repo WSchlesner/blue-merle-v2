@@ -11,7 +11,7 @@ check() {
 }
 
 DIR=$(mktemp -d)
-trap 'rm -f "$DIR/log" "$DIR/sets" "$DIR/clock" "$DIR/cfun" "$DIR/status" "$DIR/warning"; rmdir "$DIR"' EXIT
+trap 'rm -f "$DIR/log" "$DIR/sets" "$DIR/clock" "$DIR/cfun" "$DIR/busy" "$DIR/status" "$DIR/warning"; rmdir "$DIR"' EXIT
 
 uci() {
     [ "$1" = -q ] && shift

@@ -11,7 +11,7 @@ check() {
 }
 
 DIR=$(mktemp -d)
-trap 'rm -f "$DIR/log" "$DIR/sets"; rmdir "$DIR"' EXIT
+trap 'rm -f "$DIR/log" "$DIR/sets" "$DIR/clock" "$DIR/cfun" "$DIR/status" "$DIR/warning"; rmdir "$DIR"' EXIT
 
 uci() {
     [ "$1" = -q ] && shift
@@ -63,5 +63,26 @@ for _case in "1:go" "0:stop" "2:stop" "127:stop"; do
     if _sim_swap_confirm >/dev/null; then _got=go; else _got=stop; fi
     check "confirm with touch status ${_tap_status}" "${_case#*:}" "$_got"
 done
+
+# Startup radio guard: fake modem state kept in files.
+_GUARD_STATUS="$DIR/status"; _GUARD_WARNING="$DIR/warning"
+_uptime() { _t=$(cat "$DIR/clock"); echo $((_t + 1)) > "$DIR/clock"; echo "$_t"; }
+sleep() { :; }
+_early_at() {
+    case "$1" in
+        'AT+CFUN?') printf '+CFUN: %s\r\nOK\n' "$(cat "$DIR/cfun")" ;;
+        'AT+CFUN=4') [ "$STUCK" = 1 ] || echo 4 > "$DIR/cfun" ;;
+    esac
+}
+guard() {  # $1 = starting CFUN, $2 = 1 if the radio ignores the command
+    echo 100 > "$DIR/clock"; echo "$1" > "$DIR/cfun"; STUCK=$2
+    RADIO_GUARD
+    cat "$_GUARD_WARNING" 2>/dev/null | cut -c1-19
+}
+check "radio not started: off, no warning" "" "$(guard 0 0)"
+check "radio already on: warns" "The radio was on br" "$(guard 1 0)"
+check "a later clean startup clears the warning" "" "$(guard 0 0)"
+check "radio stays on: warns" "The radio could not" "$(guard 1 1)"
+check "status records before and after" "radio_before=1 radio_after=1" "$(cut -d' ' -f2- "$_GUARD_STATUS")"
 
 exit "$FAILS"

@@ -112,7 +112,8 @@ start() {
 
     # Bring RF back on so gl_cellular_manager (S23) finds the modem in a
     # normal state and handles registration with the final IMEI.
-    _at AT+CFUN=1 >/dev/null 2>&1
+    # Airplane mode stays in charge of the radio when the user turned it on.
+    _airplane_mode_on || _at AT+CFUN=1 >/dev/null 2>&1
     sleep 2
 
     logger -p notice -t blue-merle "sim-swap complete: slot1=$imei1 slot2=$imei2"

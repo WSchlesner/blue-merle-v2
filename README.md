@@ -312,6 +312,8 @@ All three fall back to Random (with a warning) if their inputs are unavailable, 
 
 ### SIM-swap flow
 
+The modem turns its radio on by itself a few seconds into startup. When a SIM swap is unfinished, `blue-merle-radio-guard` (S16) turns it off first, so the temporary IMEIs are never transmitted; the completion step then writes the final IMEIs and turns it on. The same applies when airplane mode is on, which GL's firmware otherwise applies only after the SIMs have registered. The admin page warns if the radio was already on.
+
 The problem with a naive swap: if the modem ever holds *old SIM + new IMEI* (or vice versa), the two identities become linkable. Blue Merle splits the swap across a power cycle so they never coexist on air:
 
 1. **Stage 1** (`blue-merle sim-swap`, touchscreen, or LuCI): RF off → random **throwaway** IMEIs written to both slots → state saved → device powers off

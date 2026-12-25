@@ -337,6 +337,10 @@ return view.extend({
                 'A SIM swap is unfinished. It is retried the next time the Mudi starts.'
             ]) : E('span'),
 
+            st.warning ? E('div', { 'class': 'alert-message warning', 'style': 'margin-bottom:1em' }, [
+                st.warning
+            ]) : E('span'),
+
             !st.installed ? E('div', { 'class': 'alert-message error', 'style': 'margin-bottom:1em' }, [
                 'Factory state not captured — run ',
                 E('code', {}, [ 'blue-merle install' ]),

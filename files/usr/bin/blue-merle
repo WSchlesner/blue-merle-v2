@@ -293,7 +293,7 @@ _run_check() {
     echo ""
     echo "Services:"
     local _svc
-    for _svc in blue-merle-volatile-macs blue-merle-wireless blue-merle-sim-swap; do
+    for _svc in blue-merle-volatile-macs blue-merle-radio-guard blue-merle-wireless blue-merle-sim-swap; do
         if ls /etc/rc.d/S*"${_svc}" >/dev/null 2>&1; then
             _pass "${_svc} enabled"
         else

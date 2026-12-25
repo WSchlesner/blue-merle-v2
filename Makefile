@@ -56,6 +56,7 @@ define Package/blue-merle-v2/install
 
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-wireless      $(1)/etc/init.d/blue-merle-wireless
+	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-radio-guard   $(1)/etc/init.d/blue-merle-radio-guard
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-sim-swap      $(1)/etc/init.d/blue-merle-sim-swap
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-volatile-macs $(1)/etc/init.d/blue-merle-volatile-macs
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-touch         $(1)/etc/init.d/blue-merle-touch
@@ -168,6 +169,7 @@ uci -q commit wireless
 # Enable all blue-merle init.d services.
 /etc/init.d/blue-merle-volatile-macs enable
 /etc/init.d/blue-merle-wireless enable
+/etc/init.d/blue-merle-radio-guard enable
 /etc/init.d/blue-merle-sim-swap enable
 
 # Touchscreen trigger: respect a preference saved by a previous install
@@ -203,6 +205,7 @@ define Package/blue-merle-v2/prerm
 
 /etc/init.d/blue-merle-touch disable 2>/dev/null
 /etc/init.d/blue-merle-wireless disable 2>/dev/null
+/etc/init.d/blue-merle-radio-guard disable 2>/dev/null
 /etc/init.d/blue-merle-sim-swap disable 2>/dev/null
 /etc/init.d/blue-merle-volatile-macs disable 2>/dev/null
 
@@ -237,7 +240,9 @@ rm -f /etc/rc.d/S*blue-merle* /etc/rc.d/K*blue-merle*
 rm -f /etc/blue-merle.last_imei_rotate \
       /etc/blue-merle.last_wireless_rotate \
       /etc/blue-merle.sim-swap-pending \
-      /etc/blue-merle.last_error
+      /etc/blue-merle.last_error \
+      /etc/blue-merle.guard_status \
+      /etc/blue-merle.guard_warning
 
 echo "blue-merle: uninstalled. Factory identity restored."
 exit 0

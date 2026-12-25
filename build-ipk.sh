@@ -51,6 +51,7 @@ install -m 0755 "$REPO/files/usr/libexec/blue-merle"              "$STAGING/usr/
 
 install -d "$STAGING/etc/init.d"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-wireless"      "$STAGING/etc/init.d/blue-merle-wireless"
+install -m 0755 "$REPO/files/etc/init.d/blue-merle-radio-guard"   "$STAGING/etc/init.d/blue-merle-radio-guard"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-sim-swap"      "$STAGING/etc/init.d/blue-merle-sim-swap"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-volatile-macs" "$STAGING/etc/init.d/blue-merle-volatile-macs"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-touch"         "$STAGING/etc/init.d/blue-merle-touch"
@@ -168,6 +169,7 @@ uci -q commit wireless
 
 /etc/init.d/blue-merle-volatile-macs enable
 /etc/init.d/blue-merle-wireless enable
+/etc/init.d/blue-merle-radio-guard enable
 /etc/init.d/blue-merle-sim-swap enable
 
 # Touchscreen trigger: respect a preference saved by a previous install
@@ -201,6 +203,7 @@ cat > "$CONTROL_DIR/prerm" <<'PRERM'
 
 /etc/init.d/blue-merle-touch disable 2>/dev/null
 /etc/init.d/blue-merle-wireless disable 2>/dev/null
+/etc/init.d/blue-merle-radio-guard disable 2>/dev/null
 /etc/init.d/blue-merle-sim-swap disable 2>/dev/null
 /etc/init.d/blue-merle-volatile-macs disable 2>/dev/null
 
@@ -233,7 +236,9 @@ rm -f /etc/rc.d/S*blue-merle* /etc/rc.d/K*blue-merle*
 rm -f /etc/blue-merle.last_imei_rotate \
       /etc/blue-merle.last_wireless_rotate \
       /etc/blue-merle.sim-swap-pending \
-      /etc/blue-merle.last_error
+      /etc/blue-merle.last_error \
+      /etc/blue-merle.guard_status \
+      /etc/blue-merle.guard_warning
 
 echo "blue-merle: uninstalled. Factory identity restored."
 exit 0

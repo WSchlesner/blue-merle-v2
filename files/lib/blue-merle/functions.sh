@@ -508,6 +508,59 @@ MAC_GEN() {
 MAC_GEN_ROUTER()  { MAC_GEN routers "$1"; }
 MAC_GEN_CLIENT()  { MAC_GEN clients; }
 
+# ── Radio off during startup ─────────────────────────────────────────────────
+_SMD_PORT=/dev/smd9
+_GUARD_STATUS=/etc/blue-merle.guard_status
+_GUARD_WARNING=/etc/blue-merle.guard_warning
+
+_airplane_mode_on() { [ "$(uci -q get glconfig.general.airplane_mode)" = "1" ]; }
+
+_uptime() { cut -d. -f1 /proc/uptime; }
+
+# One AT command before GL's services exist: straight to the modem port.
+# A subshell, so a failed open cannot end the caller.
+_early_at() (
+    if pidof modem_AT >/dev/null 2>&1; then _at "$1" 2>/dev/null; exit; fi
+    [ -c "$_SMD_PORT" ] || exit 1
+    exec 3<>"$_SMD_PORT" || exit 1
+    printf '%s\r' "$1" >&3
+    timeout 1 cat <&3 2>/dev/null
+    exit 0
+)
+
+# Current CFUN value, or empty while the modem is not answering.
+_early_cfun() {
+    local reply
+    reply=$(_early_at 'AT+CFUN?' 2>/dev/null) || return 1
+    echo "$reply" | grep -o 'CFUN: [0-9]' | head -1 | grep -o '[0-9]$'
+}
+
+# Turn the radio off as soon as the modem answers, and note whether it was
+# already on. CFUN 0 means not started yet, 1 on, 4 off.
+RADIO_GUARD() {
+    local before="" after="" end
+    end=$(( $(_uptime) + 30 ))
+    while [ "$(_uptime)" -lt "$end" ]; do
+        before=$(_early_cfun) && [ -n "$before" ] && break
+        sleep 1
+    done
+    [ -n "$before" ] && _early_at 'AT+CFUN=4' >/dev/null 2>&1
+    after=$(_early_cfun)
+    printf 'uptime=%s radio_before=%s radio_after=%s\n' \
+        "$(_uptime)" "${before:-none}" "${after:-none}" > "$_GUARD_STATUS"
+    _guard_verdict "$before" "$after"
+}
+
+_guard_verdict() {  # $1 = CFUN before, $2 = CFUN after
+    if [ "$2" != "4" ]; then
+        echo "The radio could not be turned off during startup." > "$_GUARD_WARNING"
+    elif [ "$1" = "1" ]; then
+        echo "The radio was on briefly during startup before it was turned off." > "$_GUARD_WARNING"
+    else
+        rm -f "$_GUARD_WARNING"
+    fi
+}
+
 # ── LAN MAC ──────────────────────────────────────────────────────────────────
 # br-lan's address is visible to every client, wired or Wi-Fi. It is applied
 # when the network starts, so a manual rotation takes effect after a restart.

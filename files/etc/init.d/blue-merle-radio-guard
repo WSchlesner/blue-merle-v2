@@ -1,0 +1,17 @@
+#!/bin/sh /etc/rc.common
+# blue-merle v2 — keeps the radio off early in startup
+#
+# The modem starts at S15 and turns its radio on a few seconds later, long
+# before GL's services or the SIM-swap completion run. This turns it off first
+# when a SIM swap is unfinished (so no temporary or old IMEI is transmitted)
+# or when airplane mode is on (GL applies that only after registration).
+# Runs in the foreground on purpose: later services wait until it is done.
+
+. /lib/blue-merle/functions.sh
+
+START=16
+
+start() {
+    [ -f /etc/blue-merle.sim-swap-pending ] || _airplane_mode_on || return 0
+    RADIO_GUARD
+}

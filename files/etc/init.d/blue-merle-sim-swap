@@ -108,8 +108,8 @@ start() {
     _airplane_mode_on || _at AT+CFUN=1 >/dev/null 2>&1
     sleep 2
 
+    CLEAR_SYSLOG
     _screen_msg "SIM swap: done. Registering with new identity..."
-    SCRUB_SYSLOG
     _screen_splash done
 }
 

@@ -406,7 +406,6 @@ _rotate() {
 
     echo "  Slot 1 IMEI confirmed: $(READ_IMEI)"
     echo "  Slot 2 IMEI confirmed: $(READ_IMEI_SLOT2)"
-    _log notice "IMEI rotation: both slots written"
     CLEAR_AFTER_IMEI_ROTATION
 
     if [ "$do_reboot" = "1" ]; then
@@ -426,7 +425,8 @@ _rotate() {
             sleep 3
         fi
         # Again: re-attaching logs the new identity.
-        SCRUB_SYSLOG
+        CLEAR_SYSLOG
+        _log notice "IMEI rotation: both slots written"
         _screen_restore_display
     fi
 }
@@ -502,6 +502,7 @@ case "$cmd" in
         SCRUB_ESIM_LOG
         _save_factory_state && _save_factory_ids
         chmod 600 "$_BM_CONFIG" 2>/dev/null
+        APPLY_SYSLOG_MODE
         ;;
 
     status)
@@ -586,7 +587,7 @@ case "$cmd" in
 
         # Cleared before power-off, so the next place does not find them.
         _repeater_wanted identity && CLEAR_REPEATER
-        SCRUB_SYSLOG
+        CLEAR_SYSLOG
 
         echo ""
         _screen_msg "SIM swap: powering off in 10s."
@@ -735,7 +736,10 @@ case "$cmd" in
 
         if [ "$_keep_options" = "0" ]; then
             CLEAR_WIFI_LOG
-            SCRUB_SYSLOG
+            CLEAR_SYSLOG
+        else
+            # Package removal: give GL its own log settings back.
+            RESTORE_LOG_SETTINGS
         fi
         echo "blue-merle: restore complete."
         echo "  Slot 1 IMEI: $(READ_IMEI)"

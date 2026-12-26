@@ -42,6 +42,7 @@ install -m 0644 "$REPO/files/lib/blue-merle/functions.sh"         "$STAGING/lib/
 install -m 0644 "$REPO/files/lib/blue-merle/imei_generate.lua"    "$STAGING/lib/blue-merle/imei_generate.lua"
 install -m 0644 "$REPO/files/lib/blue-merle/privacy.sh"           "$STAGING/lib/blue-merle/privacy.sh"
 install -m 0644 "$REPO/files/lib/blue-merle/prune_records.lua"    "$STAGING/lib/blue-merle/prune_records.lua"
+install -m 0644 "$REPO/files/lib/blue-merle/syslog.sh"    "$STAGING/lib/blue-merle/syslog.sh"
 install -m 0644 "$REPO/files/lib/blue-merle/luhn.lua"             "$STAGING/lib/blue-merle/luhn.lua"
 
 install -d "$STAGING/usr/bin"

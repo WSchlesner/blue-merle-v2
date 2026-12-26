@@ -47,6 +47,7 @@ define Package/blue-merle-v2/install
 	$(INSTALL_DATA) ./files/lib/blue-merle/imei_generate.lua   $(1)/lib/blue-merle/imei_generate.lua
 	$(INSTALL_DATA) ./files/lib/blue-merle/privacy.sh          $(1)/lib/blue-merle/privacy.sh
 	$(INSTALL_DATA) ./files/lib/blue-merle/prune_records.lua   $(1)/lib/blue-merle/prune_records.lua
+	$(INSTALL_DATA) ./files/lib/blue-merle/syslog.sh           $(1)/lib/blue-merle/syslog.sh
 	$(INSTALL_DATA) ./files/lib/blue-merle/luhn.lua            $(1)/lib/blue-merle/luhn.lua
 
 	$(INSTALL_DIR) $(1)/usr/bin

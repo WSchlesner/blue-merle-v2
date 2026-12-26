@@ -38,7 +38,9 @@ for _case in "none:0:0" "min:1:0" "verbose:1:1" ":1:0"; do
 done
 
 # ── system log
-_SYSLOG="$DIR/sys_log"
+_SYSLOG="$DIR/sys_log"; _SYSLOG_FLASH="$_SYSLOG"; _SYSLOG_RAM="$DIR/ram_log"; _LOG_SERVICE=:
+_BM_CONFIG="$DIR/cfg"
+uci set "system.@system[0].log_file=$_SYSLOG"
 printf 'IMEI=352000000000001 imsi 001010000000001 iccid 89000000000000000001F\nmac aa:BB:cc:00:11:22 eid 89049032000000000000000000000001 t 1798134315\n' > "$_SYSLOG"
 _inode=$(ls -i "$_SYSLOG" | awk '{print $1}')
 SCRUB_SYSLOG
@@ -66,6 +68,32 @@ ROTATE_SYSTEM_IDS
 RESTORE_SYSTEM_IDS
 check "originals restored after two rotations" "a1b2c3d4 fdaa:bbbb:cccc::/48" \
     "$(cat "$_USB_SERIAL_FILE") $(uci get network.globals.ula_prefix)"
+
+# ── rotate options
+_before="$(cat "$_USB_SERIAL_FILE") $(uci get network.globals.ula_prefix)"
+uci set blue-merle.options.rotate_usb=0; uci set blue-merle.options.rotate_ipv6=0
+ROTATE_SYSTEM_IDS
+check "unticked USB serial and IPv6 prefix kept" "$_before" \
+    "$(cat "$_USB_SERIAL_FILE") $(uci get network.globals.ula_prefix)"
+
+# ── where the system log is kept
+uci set "system.@system[0].log_size=262144"
+echo old > "$_SYSLOG"; echo older > "$_SYSLOG.old"
+check "memory is the default" memory "$(_syslog_mode)"
+APPLY_SYSLOG_MODE
+check "log moved to RAM" "$_SYSLOG_RAM 4096" "$(_syslog_file) $(uci get 'system.@system[0].log_size')"
+check "copies on flash deleted" "" "$(ls "$DIR" | grep '^sys_log')"
+echo 'imsi 001010000000001' > "$_SYSLOG_RAM"; CLEAR_SYSLOG
+check "log in RAM emptied" 0 "$(($(wc -c < "$_SYSLOG_RAM")))"
+APPLY_SYSLOG_MODE; RESTORE_LOG_SETTINGS
+check "GL's settings put back" "$_SYSLOG 262144" "$(_syslog_file) $(uci get 'system.@system[0].log_size')"
+uci set blue-merle.options.syslog_store=storage
+echo 'keep imsi 001010000000001' > "$_SYSLOG"
+APPLY_SYSLOG_MODE; CLEAR_SYSLOG
+check "log on flash blanked, history kept" "keep imsi 000000000000000" "$(cat "$_SYSLOG")"
+uci set blue-merle.options.syslog_store=memory; APPLY_SYSLOG_MODE
+uci set blue-merle.options.syslog_store=storage; APPLY_SYSLOG_MODE
+check "switching back to storage" "$_SYSLOG" "$(_syslog_file)"
 
 # ── repeater
 uci set "repeater.@network[0]=network"; uci set wireless.sta=wifi-iface
@@ -127,7 +155,7 @@ check "airplane mode: radio only turned off" "0 AT+CFUN=4" "$_rc $(tr '\n' ' ' <
 # ── what each operation clears
 CLEAR_REPEATER() { echo repeater >> "$DIR/cleared"; }
 PRUNE_SIM_RECORDS() { echo sims >> "$DIR/cleared"; }
-SCRUB_SYSLOG() { echo syslog >> "$DIR/cleared"; }
+CLEAR_SYSLOG() { echo syslog >> "$DIR/cleared"; }
 CLEAR_WIFI_LOG() { echo wifi >> "$DIR/cleared"; }
 SCRUB_ESIM_LOG() { echo esim >> "$DIR/cleared"; }
 cleared() { : > "$DIR/cleared"; "$1"; tr '\n' ' ' < "$DIR/cleared" | sed 's/ $//'; }

@@ -42,29 +42,7 @@ _bm_commit() {
 # Off unless the option is explicitly 1.
 _opt_on() { [ "$(uci -q get "blue-merle.options.$1")" = "1" ]; }
 
-# ── GL's system log ───────────────────────────────────────────────────────────
-_SYSLOG=/etc/sys_log
-
-# Blank MACs and every run of 15+ digits (IMEI, IMSI, ICCID, EID). Streams
-# through a RAM file and writes back into the same file, which the log writer
-# keeps open for appending.
-_scrub_log_file() {
-    local _tmp
-    [ -f "$1" ] || return 0
-    _tmp=$(mktemp) || return 0
-    sed -E -e 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/00:00:00:00:00:00/g' \
-           -e 's/[0-9]{15,}/000000000000000/g' "$1" > "$_tmp" \
-        && cat "$_tmp" > "$1"
-    rm -f "$_tmp"
-    return 0
-}
-
-# At its size limit the log is renamed to .old, which needs cleaning too.
-SCRUB_SYSLOG() {
-    _scrub_log_file "$_SYSLOG.old"
-    _scrub_log_file "$_SYSLOG"
-    _debug "system log cleaned"
-}
+. "${_BM_LIB}/syslog.sh"
 
 # ── Identifiers restored by "Restore Factory" ─────────────────────────────────
 _USB_SERIAL_FILE=/etc/adb_devid
@@ -111,8 +89,10 @@ CLEAR_WIFI_LOG() {
 
 ROTATE_SYSTEM_IDS() {
     _save_factory_ids
-    [ -s "$_USB_SERIAL_FILE" ] && _set_usb_serial "$(_rand_hex 4)"
-    _set_ula "$(_rand_hex 7 | sed 's/\(..\)\(....\)\(....\).*/fd\1:\2:\3::\/48/')"
+    _opt_enabled rotate_usb && [ -s "$_USB_SERIAL_FILE" ] \
+        && _set_usb_serial "$(_rand_hex 4)"
+    _opt_enabled rotate_ipv6 \
+        && _set_ula "$(_rand_hex 7 | sed 's/\(..\)\(....\)\(....\).*/fd\1:\2:\3::\/48/')"
     CLEAR_WIFI_LOG
 }
 
@@ -195,7 +175,7 @@ PRUNE_SIM_RECORDS() {
 CLEAR_AFTER_IMEI_ROTATION() {
     _repeater_wanted identity && CLEAR_REPEATER
     _opt_on clear_sim_records && PRUNE_SIM_RECORDS
-    SCRUB_SYSLOG
+    CLEAR_SYSLOG
 }
 
 # After a wireless/system rotation, manual or at startup.
@@ -210,5 +190,5 @@ CLEAR_ALL_TRACES() {
     PRUNE_SIM_RECORDS
     CLEAR_WIFI_LOG
     SCRUB_ESIM_LOG
-    SCRUB_SYSLOG
+    CLEAR_SYSLOG
 }

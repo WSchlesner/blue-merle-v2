@@ -463,7 +463,9 @@ return view.extend({
                     checkbox('Rotate BSSIDs / MACs',    'randomize_mac',      st.opt_mac      !== '0'),
                     checkbox('Rotate SSID & Guest SSID', 'randomize_ssid',    st.opt_ssid     !== '0'),
                     checkbox('Rotate WiFi Password',     'randomize_password', st.opt_password !== '0'),
-                    checkbox('Rotate Hostname',          'randomize_hostname', st.opt_hostname !== '0')
+                    checkbox('Rotate Hostname',          'randomize_hostname', st.opt_hostname !== '0'),
+                    checkbox('Rotate USB Serial',        'rotate_usb',         st.opt_usb      !== '0'),
+                    checkbox('Rotate IPv6 Prefix',       'rotate_ipv6',        st.opt_ipv6     !== '0')
                 ]),
                 E('div', { 'style': 'font-size:.85em;font-weight:600;color:var(--text-color-high);border-bottom:1px solid var(--border-color-high);padding-bottom:3px;margin-bottom:8px;margin-top:12px;display:flex;align-items:center;justify-content:space-between' }, [ 'IMEI Rotation', imeiSavedEl ]),
                 E('div', { 'style': 'font-size:.82em;font-weight:600;color:var(--text-color-medium);margin-bottom:4px' }, [ 'SIM Slot 1' ]),
@@ -513,6 +515,13 @@ return view.extend({
                 E('div', { 'style': 'margin-bottom:8px' }, [ 'Blue-Merle log level', privacySelect('log_level', st.log_level || 'min', [
                     [ 'none', 'No Logs' ], [ 'min', 'Min Logs' ], [ 'verbose', 'Verbose Logs' ]
                 ]) ]),
+                E('div', { 'style': 'margin-bottom:4px' }, [ 'System log', privacySelect('syslog_store', st.syslog_store || 'memory', [
+                    [ 'memory', 'Keep in memory only' ],
+                    [ 'storage', 'Keep on storage, identifiers cleaned' ]
+                ]) ]),
+                E('div', { 'style': 'color:var(--text-color-medium);font-size:.82em;padding-left:1.5em;margin-bottom:8px' }, [
+                    'In memory, the log is lost at every restart and is emptied on IMEI rotation, SIM swap and Restore Factory. Choose storage while reproducing a problem.'
+                ]),
                 E('div', { 'style': 'margin-bottom:8px' }, [ 'Forget saved repeater networks', privacySelect('clear_repeater', st.opt_clear_repeater || 'off', [
                     [ 'off', 'Off' ],
                     [ 'identity', 'On IMEI rotation and SIM swap' ],
@@ -532,7 +541,7 @@ return view.extend({
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate IMEIs' ]),
                     E('dd', { 'style': 'margin:0' }, [ '— writes new IMEIs using the selected mode and cycles modem RF for re-registration.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate Wireless/System' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— immediately applies new MACs, SSIDs, hostname, and password per the checked options. The USB serial and IPv6 prefix also change, after a restart.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '— immediately applies new MACs, SSIDs, hostname, and password per the checked options. A new USB serial and IPv6 prefix take effect after a restart.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'SIM Swap' ]),
                     E('dd', { 'style': 'margin:0' }, [ '— writes throwaway IMEIs and powers the device off; swap SIM(s) while off, final IMEIs are written on next boot.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Restore Factory' ]),

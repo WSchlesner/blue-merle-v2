@@ -21,7 +21,9 @@ start() {
     # Every startup, whether or not identities are randomized.
     _quiet_if_no_logs
     SCRUB_ESIM_LOG
-    # In the background: the log is large and startup should not wait.
+    # Before GL's log service starts (S12).
+    APPLY_SYSLOG_MODE
+    # In the background: a log on flash is large and startup should not wait.
     SCRUB_SYSLOG &
     _opt_enabled randomize_on_boot || return 0
     # Record dates in local time; the system service has not set TZ yet.

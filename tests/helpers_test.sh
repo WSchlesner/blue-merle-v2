@@ -2,6 +2,7 @@
 # Host tests for the eSIM log scrub, LAN MAC helpers and radio state.
 # Usage: sh tests/helpers_test.sh
 cd "$(dirname "$0")/.." || exit 1
+_BM_LIB=files/lib/blue-merle
 . files/lib/blue-merle/functions.sh
 
 FAILS=0

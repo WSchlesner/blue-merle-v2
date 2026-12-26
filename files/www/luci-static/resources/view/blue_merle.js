@@ -177,6 +177,7 @@ return view.extend({
         var wirelessSavedEl = E('span', { 'style': 'font-size:.82em;color:#1a7f3c;font-weight:normal' }, []);
         var imeiSavedEl     = E('span', { 'style': 'font-size:.82em;color:#1a7f3c;font-weight:normal' }, []);
         var touchSavedEl    = E('span', { 'style': 'font-size:.82em;color:#1a7f3c;font-weight:normal' }, []);
+        var privacySavedEl  = E('span', { 'style': 'font-size:.82em;color:#1a7f3c;font-weight:normal' }, []);
         function flashSaved(el) {
             el.textContent = 'Saved ✓';
             setTimeout(function() { el.textContent = ''; }, 1500);
@@ -212,6 +213,23 @@ return view.extend({
             rb.checked = !!isChecked;
             return E('label', { 'style': 'display:inline-flex;align-items:center;margin-right:14px;cursor:pointer' },
                 [ rb, label ]);
+        }
+
+        function logLevelSelect(current) {
+            var sel = E('select', {
+                'style': 'margin-left:8px',
+                'change': function() {
+                    fs.exec(cmd, [ 'set:log_level=' + sel.value ])
+                        .then(function() { flashSaved(privacySavedEl); })
+                        .catch(function(e) { console.error('set option failed:', e.message); });
+                }
+            }, [
+                E('option', { 'value': 'none' }, [ 'No Logs' ]),
+                E('option', { 'value': 'min' }, [ 'Min Logs' ]),
+                E('option', { 'value': 'verbose' }, [ 'Verbose Logs' ])
+            ]);
+            sel.value = current || 'min';
+            return sel;
         }
 
         // ── Section wrapper ───────────────────────────────────────────────────
@@ -480,6 +498,15 @@ return view.extend({
                 ]),
                 E('div', { 'style': 'color:var(--text-color-medium);font-size:.82em;padding-left:1.5em' }, [
                     'Hold the clock (top-left of screen) for 2 seconds. A SIM swap then starts in 5 seconds unless you tap the screen to cancel.'
+                ]),
+                E('div', { 'style': 'font-size:.85em;font-weight:600;color:var(--text-color-high);border-bottom:1px solid var(--border-color-high);padding-bottom:3px;margin-bottom:8px;margin-top:12px;display:flex;align-items:center;justify-content:space-between' }, [ 'Privacy & Logging', privacySavedEl ]),
+                E('div', { 'style': 'margin-bottom:8px' }, [ 'Blue-Merle log level', logLevelSelect(st.log_level) ]),
+                E('div', { 'style': 'display:flex;flex-direction:column;gap:2px' }, [
+                    checkbox('Forget saved repeater networks on IMEI rotation and SIM swap', 'clear_repeater', st.opt_clear_repeater === '1', privacySavedEl),
+                    checkbox('Forget records of SIMs not inserted (APN, PIN) on IMEI rotation and SIM swap', 'clear_sim_records', st.opt_clear_sim === '1', privacySavedEl)
+                ]),
+                E('div', { 'style': 'color:var(--text-color-medium);font-size:.82em;padding-left:1.5em' }, [
+                    'A disabled eSIM profile counts as not inserted. Restore Factory always clears both. No log level records IMEIs or other identifiers.'
                 ])
             ]),
 
@@ -489,11 +516,11 @@ return view.extend({
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate IMEIs' ]),
                     E('dd', { 'style': 'margin:0' }, [ '— writes new IMEIs using the selected mode and cycles modem RF for re-registration.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate Wireless/System' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— immediately applies new MACs, SSIDs, hostname, and password per the checked options.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '— immediately applies new MACs, SSIDs, hostname, and password per the checked options. The USB serial and IPv6 prefix also change, after a restart.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'SIM Swap' ]),
                     E('dd', { 'style': 'margin:0' }, [ '— writes throwaway IMEIs and powers the device off; swap SIM(s) while off, final IMEIs are written on next boot.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Restore Factory' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— returns all identity values to factory state.' ])
+                    E('dd', { 'style': 'margin:0' }, [ '— returns all identity values to factory state, forgets saved repeater networks and other SIMs, and cleans the logs.' ])
                 ]),
                 E('div', {}, [
                     E('button', {

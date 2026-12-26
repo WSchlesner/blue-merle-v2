@@ -2,6 +2,7 @@
 # Host test for SET_IMEIS: its result must follow the modem, not the WebUI refresh.
 # Usage: sh tests/set_imeis_test.sh
 cd "$(dirname "$0")/.." || exit 1
+_BM_LIB=files/lib/blue-merle
 . files/lib/blue-merle/functions.sh
 
 A=111111111111111

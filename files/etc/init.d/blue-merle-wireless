@@ -19,7 +19,10 @@ STOP=99
 
 start() {
     # Every startup, whether or not identities are randomized.
+    _quiet_if_no_logs
     SCRUB_ESIM_LOG
+    # In the background: the log is large and startup should not wait.
+    SCRUB_SYSLOG &
     _opt_enabled randomize_on_boot || return 0
     # Record dates in local time; the system service has not set TZ yet.
     TZ=$(uci -q get system.@system[0].timezone)
@@ -28,12 +31,13 @@ start() {
     if [ -n "$(uci -q get blue-merle.factory.slot1_imei)" ] \
         && [ -z "$(uci -q get blue-merle.factory.lan_mac)" ]; then
         uci set "blue-merle.factory.lan_mac=$(READ_LAN_MAC)"
-        uci commit blue-merle
+        _bm_commit
     fi
     _opt_enabled randomize_mac      && RANDOMIZE_MACADDR
     _opt_enabled randomize_ssid     && RANDOMIZE_SSID
     _opt_enabled randomize_hostname && RANDOMIZE_HOSTNAME
     _opt_enabled randomize_password && RANDOMIZE_PASSWORD
+    ROTATE_SYSTEM_IDS
     date '+%Y-%m-%d %H:%M (boot)' > /etc/blue-merle.last_wireless_rotate
 }
 

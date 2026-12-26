@@ -40,6 +40,8 @@ mkdir -p "$STAGING" "$CONTROL_DIR"
 install -d "$STAGING/lib/blue-merle"
 install -m 0644 "$REPO/files/lib/blue-merle/functions.sh"         "$STAGING/lib/blue-merle/functions.sh"
 install -m 0644 "$REPO/files/lib/blue-merle/imei_generate.lua"    "$STAGING/lib/blue-merle/imei_generate.lua"
+install -m 0644 "$REPO/files/lib/blue-merle/privacy.sh"           "$STAGING/lib/blue-merle/privacy.sh"
+install -m 0644 "$REPO/files/lib/blue-merle/prune_records.lua"    "$STAGING/lib/blue-merle/prune_records.lua"
 install -m 0644 "$REPO/files/lib/blue-merle/luhn.lua"             "$STAGING/lib/blue-merle/luhn.lua"
 
 install -d "$STAGING/usr/bin"

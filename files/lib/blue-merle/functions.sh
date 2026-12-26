@@ -3,6 +3,9 @@
 # Device: GL-iNet GL-E5800 (Mudi 7), Quectel RG650V-NA, OpenWrt 23.05.4
 # Sourced by /usr/bin/blue-merle and the init.d services.
 
+_BM_LIB=${_BM_LIB:-/lib/blue-merle}
+. "${_BM_LIB}/privacy.sh"
+
 BUS=CPU
 SUB=1  # logical subscription for _at() — slot 1 (-U 1); -U 0 alternates and must not be used
 
@@ -10,7 +13,7 @@ SUB=1  # logical subscription for _at() — slot 1 (-U 1); -U 0 alternates and m
 # Writes to syslog and stdout. During boot stdout goes to the system console;
 # during SSH sessions it appears inline.
 _screen_msg() {
-    logger -p notice -t blue-merle "$1"
+    _log notice "$1"
     echo "blue-merle: $1"
 }
 
@@ -93,7 +96,7 @@ _ERROR_FILE=/etc/blue-merle.last_error
 
 _record_error() {
     printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M')" "$1" > "$_ERROR_FILE"
-    logger -p err -t blue-merle "$1"
+    _log err "$1"
 }
 
 _clear_error() {
@@ -280,8 +283,31 @@ SET_IMEIS() {
     return 0
 }
 
+# IMEIs a new random one must not equal.
+_IMEI_AVOID=""
+
 GENERATE_IMEI() {
-    lua /lib/blue-merle/imei_generate.lua random
+    local imei _try
+    for _try in 1 2 3 4 5 6 7 8 9 10; do
+        imei=$(lua "${_BM_LIB}/imei_generate.lua" random) || return 1
+        case " $_IMEI_AVOID " in *" $imei "*) continue ;; esac
+        echo "$imei"
+        return 0
+    done
+    return 1
+}
+
+# Set _IMEI1 and _IMEI2. Random ones differ from the current IMEIs, the factory
+# IMEIs and each other; deterministic and static repeat by design.
+# $1 = slot 1 mode, $2 = slot 2 mode
+GEN_IMEI_PAIR() {
+    _IMEI_AVOID="$(READ_IMEI) $(READ_IMEI_SLOT2)\
+ $(uci -q get blue-merle.factory.slot1_imei) $(uci -q get blue-merle.factory.slot2_imei)"
+    _IMEI_AVOID=$(echo $_IMEI_AVOID)
+    _IMEI1=$(_gen_imei 1 "$1")
+    _IMEI_AVOID="$_IMEI_AVOID $_IMEI1"
+    _IMEI2=$(_gen_imei 2 "$2")
+    [ -n "$_IMEI1" ] && [ -n "$_IMEI2" ]
 }
 
 # Generate an IMEI for a given slot using the specified mode.
@@ -350,6 +376,13 @@ MODEM_RF_DISABLE() {
 # blue-merle.options.register_timeout, else 120. A timeout is non-fatal —
 # RF stays on and the modem keeps retrying registration in the background.
 MODEM_RESET_FOR_PRIVACY() {
+    # Airplane mode keeps the radio off. The cellular manager is left alone:
+    # restarting it can turn the radio on before it reapplies airplane mode.
+    if _airplane_mode_on; then
+        _at AT+CFUN=4 >/dev/null 2>&1
+        echo "blue-merle: airplane mode is on, so the radio stays off."
+        return 0
+    fi
     local timeout="${1:-$(uci -q get blue-merle.options.register_timeout 2>/dev/null)}"
     case "$timeout" in ''|*[!0-9]*) timeout=120 ;; esac
 

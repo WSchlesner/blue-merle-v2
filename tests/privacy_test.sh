@@ -1,0 +1,123 @@
+#!/bin/sh
+# Host tests for logging, log cleanup, factory IDs, repeater and SIM records,
+# duplicate IMEIs and airplane mode.
+# Usage: sh tests/privacy_test.sh
+cd "$(dirname "$0")/.." || exit 1
+_BM_LIB=files/lib/blue-merle
+. files/lib/blue-merle/functions.sh
+
+FAILS=0
+# $1 = name, $2 = expected, $3 = actual
+check() {
+    if [ "$2" = "$3" ]; then echo "PASS $1"; else echo "FAIL $1 (got '$3')"; FAILS=1; fi
+}
+
+DIR=$(mktemp -d)
+trap 'rm -rf "${DIR:?}"' EXIT
+
+# Fake uci: one file per option.
+uci() {
+    [ "$1" = -q ] && shift
+    case "$1" in
+        get) [ -f "$DIR/u/$2" ] && cat "$DIR/u/$2" ;;
+        set) echo "${2#*=}" > "$DIR/u/${2%%=*}" ;;
+        delete) [ -f "$DIR/u/$2" ] && rm "$DIR/u/$2" ;;
+        commit) : ;;
+    esac
+}
+mkdir "$DIR/u"
+logger() { echo "$*" >> "$DIR/logged"; }
+sleep() { :; }
+
+# ── log levels
+for _case in "none:0:0" "min:1:0" "verbose:1:1" ":1:0"; do
+    uci set "blue-merle.options.log_level=${_case%%:*}"
+    : > "$DIR/logged"; _log notice event; _a=$(wc -l < "$DIR/logged")
+    : > "$DIR/logged"; _debug step; _b=$(wc -l < "$DIR/logged")
+    check "log level '${_case%%:*}'" "${_case#*:}" "$((_a)):$((_b))"
+done
+
+# ── system log
+_SYSLOG="$DIR/sys_log"
+printf 'IMEI=352000000000001 imsi 001010000000001 iccid 89000000000000000001F\nmac aa:BB:cc:00:11:22 eid 89049032000000000000000000000001 t 1798134315\n' > "$_SYSLOG"
+_inode=$(ls -i "$_SYSLOG" | awk '{print $1}')
+SCRUB_SYSLOG
+check "identifiers blanked, times kept" \
+    "IMEI=000000000000000 imsi 000000000000000 iccid 000000000000000F mac 00:00:00:00:00:00 eid 000000000000000 t 1798134315" \
+    "$(tr '\n' ' ' < "$_SYSLOG" | sed 's/ $//')"
+check "system log rewritten in place" "$_inode" "$(ls -i "$_SYSLOG" | awk '{print $1}')"
+
+# ── factory IDs
+_USB_SERIAL_FILE="$DIR/adb"; _WIFI_CMD_LOG="$DIR/wifi"; _BM_CONFIG="$DIR/cfg"
+echo a1b2c3d4 > "$_USB_SERIAL_FILE"; echo "mac history" > "$_WIFI_CMD_LOG"; : > "$_BM_CONFIG"
+uci set blue-merle.factory.slot1_imei=111111111111111
+uci set "network.globals.ula_prefix=fdaa:bbbb:cccc::/48"
+ROTATE_SYSTEM_IDS
+_new=$(cat "$_USB_SERIAL_FILE"); _ula=$(uci get network.globals.ula_prefix)
+check "USB serial changed" yes "$([ "$_new" != a1b2c3d4 ] && echo "$_new" | grep -qxE '[0-9a-f]{8}' && echo yes)"
+check "IPv6 prefix changed" yes "$([ "$_ula" != fdaa:bbbb:cccc::/48 ] && echo "$_ula" | grep -qxE 'fd[0-9a-f]{2}:[0-9a-f]{4}:[0-9a-f]{4}::/48' && echo yes)"
+check "Wi-Fi driver log cleared" 0 "$(($(wc -c < "$_WIFI_CMD_LOG")))"
+check "config is root only" 600 "$(stat -c %a "$_BM_CONFIG")"
+ROTATE_SYSTEM_IDS
+RESTORE_SYSTEM_IDS
+check "originals restored after two rotations" "a1b2c3d4 fdaa:bbbb:cccc::/48" \
+    "$(cat "$_USB_SERIAL_FILE") $(uci get network.globals.ula_prefix)"
+
+# ── repeater
+uci set "repeater.@network[0]=network"; uci set wireless.sta=wifi-iface
+uci set wireless.sta.ssid=Home; uci set wireless.sta.key=secret; uci set wireless.sta.bssid=aa
+CLEAR_REPEATER
+check "saved network and station credentials removed" "absent absent absent absent 1" \
+    "$(for k in 'repeater.@network[0]' wireless.sta.ssid wireless.sta.key wireless.sta.bssid; do uci get "$k" >/dev/null && echo present || echo absent; done | tr '\n' ' ')$(uci get wireless.sta.disabled)"
+
+# ── inserted SIMs
+gl_modem() {
+    case "$4:$6" in
+        1:AT+CPIN?) echo "$CPIN1" ;;
+        2:AT+CPIN?) echo "$CPIN2" ;;
+        1:AT+QCCID) echo "+QCCID: $ICCID1" ;;
+        2:AT+QCCID) echo "+QCCID: $ICCID2" ;;
+    esac
+}
+CPIN1="+CPIN: READY" CPIN2="+CPIN: READY" ICCID1=8901000000000000001F ICCID2=8901000000000000002
+check "both cards listed" "8901000000000000001 8901000000000000002" "$(_inserted_iccids)"
+CPIN2="+CME ERROR: 10"
+check "empty slot is fine" "8901000000000000001" "$(_inserted_iccids)"
+CPIN2=""
+check "silent slot keeps records" fail "$(_inserted_iccids >/dev/null || echo fail)"
+CPIN2="+CPIN: READY" ICCID2=""
+check "unreadable card keeps records" fail "$(_inserted_iccids >/dev/null || echo fail)"
+
+# ── duplicate IMEIs: the fake generator returns a fixed sequence
+lua() { _n=$(cat "$DIR/n"); echo $((_n + 1)) > "$DIR/n"; sed -n "${_n}p" "$DIR/seq"; }
+READ_IMEI() { echo 100000000000001; }
+READ_IMEI_SLOT2() { echo 100000000000002; }
+uci set blue-merle.factory.slot2_imei=222222222222222
+printf '%s\n' 100000000000001 222222222222222 300000000000003 300000000000003 100000000000002 400000000000004 > "$DIR/seq"
+echo 1 > "$DIR/n"
+GEN_IMEI_PAIR random random
+check "current, factory and twin IMEIs skipped" "300000000000003 400000000000004" "$_IMEI1 $_IMEI2"
+printf '100000000000001\n%.0s' $(seq 1 25) > "$DIR/seq"; echo 1 > "$DIR/n"
+check "gives up rather than reuse" fail "$(GEN_IMEI_PAIR random random || echo fail)"
+
+# ── airplane mode
+: > "$DIR/at"
+_at() { echo "$1" >> "$DIR/at"; }
+uci set glconfig.general.airplane_mode=1
+MODEM_RESET_FOR_PRIVACY >/dev/null; _rc=$?
+check "airplane mode: radio only turned off" "0 AT+CFUN=4" "$_rc $(tr '\n' ' ' < "$DIR/at" | sed 's/ $//')"
+
+# ── what each operation clears
+CLEAR_REPEATER() { echo repeater >> "$DIR/cleared"; }
+PRUNE_SIM_RECORDS() { echo sims >> "$DIR/cleared"; }
+SCRUB_SYSLOG() { echo syslog >> "$DIR/cleared"; }
+CLEAR_WIFI_LOG() { echo wifi >> "$DIR/cleared"; }
+SCRUB_ESIM_LOG() { echo esim >> "$DIR/cleared"; }
+cleared() { : > "$DIR/cleared"; "$1"; tr '\n' ' ' < "$DIR/cleared" | sed 's/ $//'; }
+check "rotation, settings off" syslog "$(cleared CLEAR_AFTER_IMEI_ROTATION)"
+uci set blue-merle.options.clear_repeater=1; uci set blue-merle.options.clear_sim_records=1
+check "rotation, settings on" "repeater sims syslog" "$(cleared CLEAR_AFTER_IMEI_ROTATION)"
+uci set blue-merle.options.clear_repeater=0; uci set blue-merle.options.clear_sim_records=0
+check "restore clears all" "repeater sims wifi esim syslog" "$(cleared CLEAR_ALL_TRACES)"
+
+exit "$FAILS"

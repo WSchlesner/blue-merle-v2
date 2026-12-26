@@ -56,7 +56,7 @@ _save_factory_state() {
     # never rotated then, so the current value is still the factory one.
     if [ -n "$existing" ] && [ -z "$(_get_factory lan_mac)" ]; then
         uci -c /etc/config set blue-merle.factory.lan_mac="$(READ_LAN_MAC)"
-        uci -c /etc/config commit blue-merle
+        _bm_commit
     fi
 
     [ -n "$existing" ] && [ -n "$existing_key" ] && [ "$_need_sta" = "0" ] && return 0
@@ -153,7 +153,7 @@ _save_factory_state() {
         uci -c /etc/config set blue-merle.options.randomize_on_boot=1
     fi
 
-    uci -c /etc/config commit blue-merle
+    _bm_commit
     echo "blue-merle: factory state saved to $FACTORY_CFG"
 }
 
@@ -346,6 +346,8 @@ _rotate_wireless() {
     _opt_enabled randomize_ssid     && RANDOMIZE_SSID
     _opt_enabled randomize_hostname && RANDOMIZE_HOSTNAME
     _opt_enabled randomize_password && RANDOMIZE_PASSWORD
+    _debug "wireless rotation: changing USB serial, IPv6 prefix; clearing Wi-Fi log"
+    ROTATE_SYSTEM_IDS
     # Snapshot the new STA MAC before wifi reload clobbers wireless.sta.macaddr.
     _new_sta_mac=$(uci -q get wireless.sta.macaddr 2>/dev/null)
     WIFI_RELOAD
@@ -361,6 +363,7 @@ _rotate_wireless() {
         fi
     fi
     date '+%Y-%m-%d %H:%M (manual)' > /etc/blue-merle.last_wireless_rotate
+    SCRUB_SYSLOG
     echo "blue-merle: wireless identity rotated."
 }
 
@@ -374,11 +377,7 @@ _rotate() {
     MODEM_RF_DISABLE
 
     echo "blue-merle: generating IMEIs (slot1=$mode1, slot2=$mode2)..."
-    local imei1 imei2
-    imei1=$(_gen_imei 1 "$mode1")
-    imei2=$(_gen_imei 2 "$mode2")
-
-    if [ -z "$imei1" ] || [ -z "$imei2" ]; then
+    if ! GEN_IMEI_PAIR "$mode1" "$mode2"; then
         echo "blue-merle: IMEI generation failed — RF left disabled" >&2
         _record_error "Rotate: IMEI generation failed, radios left off"
         _recovery_hint
@@ -386,7 +385,9 @@ _rotate() {
         return 1
     fi
 
+    local imei1="$_IMEI1" imei2="$_IMEI2"
     _screen_splash rotating
+    _debug "IMEI rotation: writing both slots"
     echo "  Slot 1 IMEI: $imei1"
     echo "  Slot 2 IMEI: $imei2"
 
@@ -404,6 +405,8 @@ _rotate() {
 
     echo "  Slot 1 IMEI confirmed: $(READ_IMEI)"
     echo "  Slot 2 IMEI confirmed: $(READ_IMEI_SLOT2)"
+    _log notice "IMEI rotation: both slots written"
+    CLEAR_AFTER_IMEI_ROTATION
 
     if [ "$do_reboot" = "1" ]; then
         echo "blue-merle: rebooting in 3s to verify IMEI persistence..."
@@ -421,6 +424,8 @@ _rotate() {
             _screen_splash warning
             sleep 3
         fi
+        # Again: re-attaching logs the new identity.
+        SCRUB_SYSLOG
         _screen_restore_display
     fi
 }
@@ -494,7 +499,8 @@ done
 case "$cmd" in
     install)
         SCRUB_ESIM_LOG
-        _save_factory_state
+        _save_factory_state && _save_factory_ids
+        chmod 600 "$_BM_CONFIG" 2>/dev/null
         ;;
 
     status)
@@ -552,15 +558,15 @@ case "$cmd" in
         # Write random throwaway IMEIs to both slots so the old subscriber
         # identities never deregister under either real IMEI.
         _screen_msg "SIM swap: writing throwaway IMEIs..."
-        _ss_pre_imei1=$(GENERATE_IMEI)
-        _ss_pre_imei2=$(GENERATE_IMEI)
-        if [ -z "$_ss_pre_imei1" ] || [ -z "$_ss_pre_imei2" ]; then
+        if ! GEN_IMEI_PAIR random random; then
             echo "blue-merle: IMEI generation failed" >&2
             _record_error "SIM swap: IMEI generation failed, radios left off"
             rm -f "$_SS_STAGE"
             _screen_fail
             exit 1
         fi
+        _ss_pre_imei1="$_IMEI1"
+        _ss_pre_imei2="$_IMEI2"
         SET_IMEIS "$_ss_pre_imei1" "$_ss_pre_imei2" || {
             echo "blue-merle: throwaway IMEI write failed — RF left disabled" >&2
             _record_error "SIM swap: temporary IMEI write failed, radios left off"
@@ -578,6 +584,10 @@ case "$cmd" in
             "$_slot1_mode" "$_slot2_mode" \
             "${_ss_old_imsi1}" "${_ss_old_imsi2}" \
             > /etc/blue-merle.sim-swap-pending
+
+        # Cleared before power-off, so the next place does not find them.
+        _opt_on clear_repeater && CLEAR_REPEATER
+        SCRUB_SYSLOG
 
         echo ""
         _screen_msg "SIM swap: powering off in 10s."
@@ -643,6 +653,7 @@ case "$cmd" in
             uci commit repeater 2>/dev/null
         fi
         SET_LAN_MAC "$(_get_factory lan_mac)"
+        RESTORE_SYSTEM_IDS
         # Re-enable GL-iNet's BSSID randomization now that we've cleared our MACs.
         RESTORE_RANDOM_BSSID
         uci commit wireless
@@ -699,9 +710,12 @@ case "$cmd" in
         if [ "$_keep_options" = "0" ]; then
             uci set blue-merle.options=blue-merle
             uci set blue-merle.options.randomize_on_boot=0
-            uci commit blue-merle
+            _bm_commit
             echo "blue-merle: 'randomize identity on boot' is now OFF."
         fi
+
+        # Only when the user asks: package removal must not forget networks.
+        [ "$_keep_options" = "0" ] && CLEAR_ALL_TRACES
 
         _reg_ok=1
         MODEM_RESET_FOR_PRIVACY || _reg_ok=0
@@ -720,6 +734,10 @@ case "$cmd" in
             fi
         fi
 
+        if [ "$_keep_options" = "0" ]; then
+            CLEAR_WIFI_LOG
+            SCRUB_SYSLOG
+        fi
         echo "blue-merle: restore complete."
         echo "  Slot 1 IMEI: $(READ_IMEI)"
         echo "  Slot 2 IMEI: $(READ_IMEI_SLOT2)"

@@ -144,6 +144,9 @@ static int wait_tap(int fd, int seconds)
 int main(int argc, char **argv)
 {
     openlog("blue-merle-touch", LOG_PID, LOG_DAEMON);
+    /* "No Logs" setting: emergencies only, which this daemon never sends. */
+    if (getenv("BLUE_MERLE_QUIET"))
+        setlogmask(LOG_UPTO(LOG_EMERG));
 
     int fd = open(EVENT_DEVICE, O_RDONLY | O_CLOEXEC);
     if (fd < 0) {

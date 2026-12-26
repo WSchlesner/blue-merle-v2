@@ -115,6 +115,25 @@ RESTORE_SYSTEM_IDS() {
 }
 
 # ── Saved repeater networks ───────────────────────────────────────────────────
+# When to forget them: off (default), identity (IMEI rotation and SIM swap), or
+# all (wireless rotation too, including the one at startup).
+_repeater_mode() {
+    case "$(uci -q get blue-merle.options.clear_repeater)" in
+        identity) echo identity ;;
+        all)      echo all ;;
+        *)        echo off ;;
+    esac
+}
+
+# $1 = what is rotating: identity|wireless
+_repeater_wanted() {
+    case "$(_repeater_mode)" in
+        all)      return 0 ;;
+        identity) [ "$1" = identity ] ;;
+        *)        return 1 ;;
+    esac
+}
+
 # GL keeps the joined network in both the repeater list and the Wi-Fi config.
 CLEAR_REPEATER() {
     local _key
@@ -165,9 +184,15 @@ PRUNE_SIM_RECORDS() {
 # ── What each operation clears ────────────────────────────────────────────────
 # After the user rotates IMEIs.
 CLEAR_AFTER_IMEI_ROTATION() {
-    _opt_on clear_repeater && CLEAR_REPEATER
+    _repeater_wanted identity && CLEAR_REPEATER
     _opt_on clear_sim_records && PRUNE_SIM_RECORDS
     SCRUB_SYSLOG
+}
+
+# After a wireless/system rotation, manual or at startup.
+CLEAR_AFTER_WIRELESS_ROTATION() {
+    _repeater_wanted wireless && CLEAR_REPEATER
+    return 0
 }
 
 # Restore Factory clears everything, whatever the settings say.

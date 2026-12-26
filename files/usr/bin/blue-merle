@@ -348,6 +348,7 @@ _rotate_wireless() {
     _opt_enabled randomize_password && RANDOMIZE_PASSWORD
     _debug "wireless rotation: changing USB serial, IPv6 prefix; clearing Wi-Fi log"
     ROTATE_SYSTEM_IDS
+    CLEAR_AFTER_WIRELESS_ROTATION
     # Snapshot the new STA MAC before wifi reload clobbers wireless.sta.macaddr.
     _new_sta_mac=$(uci -q get wireless.sta.macaddr 2>/dev/null)
     WIFI_RELOAD
@@ -580,13 +581,11 @@ case "$cmd" in
         echo "  Slot 2 throwaway: $_ss_pre_imei2"
 
         # Save state for Stage 2 — completed automatically on next boot.
-        printf 'SLOT1_MODE=%s\nSLOT2_MODE=%s\nOLD_IMSI1=%s\nOLD_IMSI2=%s\n' \
-            "$_slot1_mode" "$_slot2_mode" \
-            "${_ss_old_imsi1}" "${_ss_old_imsi2}" \
-            > /etc/blue-merle.sim-swap-pending
+        SAVE_SWAP_STATE "$_slot1_mode" "$_slot2_mode" \
+            "$_ss_old_imsi1" "$_ss_old_imsi2" "$_ss_old_imei1" "$_ss_old_imei2"
 
         # Cleared before power-off, so the next place does not find them.
-        _opt_on clear_repeater && CLEAR_REPEATER
+        _repeater_wanted identity && CLEAR_REPEATER
         SCRUB_SYSLOG
 
         echo ""

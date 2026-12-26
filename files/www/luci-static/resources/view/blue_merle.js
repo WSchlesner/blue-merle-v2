@@ -215,20 +215,17 @@ return view.extend({
                 [ rb, label ]);
         }
 
-        function logLevelSelect(current) {
+        // options: [ [ value, label ], ... ]
+        function privacySelect(key, current, options) {
             var sel = E('select', {
                 'style': 'margin-left:8px',
                 'change': function() {
-                    fs.exec(cmd, [ 'set:log_level=' + sel.value ])
+                    fs.exec(cmd, [ 'set:' + key + '=' + sel.value ])
                         .then(function() { flashSaved(privacySavedEl); })
                         .catch(function(e) { console.error('set option failed:', e.message); });
                 }
-            }, [
-                E('option', { 'value': 'none' }, [ 'No Logs' ]),
-                E('option', { 'value': 'min' }, [ 'Min Logs' ]),
-                E('option', { 'value': 'verbose' }, [ 'Verbose Logs' ])
-            ]);
-            sel.value = current || 'min';
+            }, options.map(function(o) { return E('option', { 'value': o[0] }, [ o[1] ]); }));
+            sel.value = current;
             return sel;
         }
 
@@ -500,13 +497,19 @@ return view.extend({
                     'Hold the clock (top-left of screen) for 2 seconds. A SIM swap then starts in 5 seconds unless you tap the screen to cancel.'
                 ]),
                 E('div', { 'style': 'font-size:.85em;font-weight:600;color:var(--text-color-high);border-bottom:1px solid var(--border-color-high);padding-bottom:3px;margin-bottom:8px;margin-top:12px;display:flex;align-items:center;justify-content:space-between' }, [ 'Privacy & Logging', privacySavedEl ]),
-                E('div', { 'style': 'margin-bottom:8px' }, [ 'Blue-Merle log level', logLevelSelect(st.log_level) ]),
+                E('div', { 'style': 'margin-bottom:8px' }, [ 'Blue-Merle log level', privacySelect('log_level', st.log_level || 'min', [
+                    [ 'none', 'No Logs' ], [ 'min', 'Min Logs' ], [ 'verbose', 'Verbose Logs' ]
+                ]) ]),
+                E('div', { 'style': 'margin-bottom:8px' }, [ 'Forget saved repeater networks', privacySelect('clear_repeater', st.opt_clear_repeater || 'off', [
+                    [ 'off', 'Off' ],
+                    [ 'identity', 'On IMEI rotation and SIM swap' ],
+                    [ 'all', 'On every rotation, including at startup' ]
+                ]) ]),
                 E('div', { 'style': 'display:flex;flex-direction:column;gap:2px' }, [
-                    checkbox('Forget saved repeater networks on IMEI rotation and SIM swap', 'clear_repeater', st.opt_clear_repeater === '1', privacySavedEl),
                     checkbox('Forget records of SIMs not inserted (APN, PIN) on IMEI rotation and SIM swap', 'clear_sim_records', st.opt_clear_sim === '1', privacySavedEl)
                 ]),
                 E('div', { 'style': 'color:var(--text-color-medium);font-size:.82em;padding-left:1.5em' }, [
-                    'A disabled eSIM profile counts as not inserted. Restore Factory always clears both. No log level records IMEIs or other identifiers.'
+                    '"Every rotation" includes Wireless/System rotation; with "Randomize identity on boot" on, the network is forgotten at each startup. A disabled eSIM profile counts as not inserted. Restore Factory always clears saved networks and SIM records. No log level records IMEIs or other identifiers.'
                 ])
             ]),
 

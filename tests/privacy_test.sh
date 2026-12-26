@@ -100,6 +100,19 @@ check "current, factory and twin IMEIs skipped" "300000000000003 400000000000004
 printf '100000000000001\n%.0s' $(seq 1 25) > "$DIR/seq"; echo 1 > "$DIR/n"
 check "gives up rather than reuse" fail "$(GEN_IMEI_PAIR random random || echo fail)"
 
+# ── previous IMEIs across a SIM swap
+_SWAP_PENDING="$DIR/pending"
+SAVE_SWAP_STATE random random 1111 2222 500000000000005 600000000000006
+check "swap state kept root only" 600 "$(stat -c %a "$_SWAP_PENDING")"
+printf '%s\n' 500000000000005 700000000000007 600000000000006 800000000000008 > "$DIR/seq"
+echo 1 > "$DIR/n"
+GEN_IMEI_PAIR random random
+check "IMEIs from before the swap skipped" "700000000000007 800000000000008" "$_IMEI1 $_IMEI2"
+SAVE_SWAP_STATE random random "" "" 900000000000009 900000000000010
+check "second swap keeps the real previous IMEIs" "500000000000005 600000000000006" \
+    "$(_pending_value OLD_IMEI1) $(_pending_value OLD_IMEI2)"
+rm "$_SWAP_PENDING"
+
 # ── airplane mode
 : > "$DIR/at"
 _at() { echo "$1" >> "$DIR/at"; }
@@ -115,9 +128,15 @@ CLEAR_WIFI_LOG() { echo wifi >> "$DIR/cleared"; }
 SCRUB_ESIM_LOG() { echo esim >> "$DIR/cleared"; }
 cleared() { : > "$DIR/cleared"; "$1"; tr '\n' ' ' < "$DIR/cleared" | sed 's/ $//'; }
 check "rotation, settings off" syslog "$(cleared CLEAR_AFTER_IMEI_ROTATION)"
-uci set blue-merle.options.clear_repeater=1; uci set blue-merle.options.clear_sim_records=1
+uci set blue-merle.options.clear_repeater=identity; uci set blue-merle.options.clear_sim_records=1
 check "rotation, settings on" "repeater sims syslog" "$(cleared CLEAR_AFTER_IMEI_ROTATION)"
-uci set blue-merle.options.clear_repeater=0; uci set blue-merle.options.clear_sim_records=0
+check "wireless rotation, identity only" "" "$(cleared CLEAR_AFTER_WIRELESS_ROTATION)"
+uci set blue-merle.options.clear_repeater=all
+check "wireless rotation, every rotation" repeater "$(cleared CLEAR_AFTER_WIRELESS_ROTATION)"
+check "IMEI rotation, every rotation" "repeater sims syslog" "$(cleared CLEAR_AFTER_IMEI_ROTATION)"
+uci set blue-merle.options.clear_repeater=bogus
+check "unknown repeater setting is off" off "$(_repeater_mode)"
+uci set blue-merle.options.clear_repeater=off; uci set blue-merle.options.clear_sim_records=0
 check "restore clears all" "repeater sims wifi esim syslog" "$(cleared CLEAR_ALL_TRACES)"
 
 exit "$FAILS"

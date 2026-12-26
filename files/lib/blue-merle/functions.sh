@@ -283,6 +283,26 @@ SET_IMEIS() {
     return 0
 }
 
+# ── SIM swap state ───────────────────────────────────────────────────────────
+# Kept from power-off until the final IMEIs are written, then deleted.
+_SWAP_PENDING=/etc/blue-merle.sim-swap-pending
+
+_pending_value() {  # $1 = name
+    sed -n "s/^$1=//p" "$_SWAP_PENDING" 2>/dev/null
+}
+
+# $1 $2 = slot modes, $3 $4 = IMSIs, $5 $6 = IMEIs in use before the swap.
+# An unfinished swap already holds the real previous IMEIs; what the modem has
+# now are its temporary ones, so the earlier values are kept.
+SAVE_SWAP_STATE() {
+    local _old1 _old2
+    _old1=$(_pending_value OLD_IMEI1)
+    _old2=$(_pending_value OLD_IMEI2)
+    printf 'SLOT1_MODE=%s\nSLOT2_MODE=%s\nOLD_IMSI1=%s\nOLD_IMSI2=%s\nOLD_IMEI1=%s\nOLD_IMEI2=%s\n' \
+        "$1" "$2" "$3" "$4" "${_old1:-$5}" "${_old2:-$6}" > "$_SWAP_PENDING"
+    chmod 600 "$_SWAP_PENDING"
+}
+
 # IMEIs a new random one must not equal.
 _IMEI_AVOID=""
 
@@ -297,11 +317,12 @@ GENERATE_IMEI() {
     return 1
 }
 
-# Set _IMEI1 and _IMEI2. Random ones differ from the current IMEIs, the factory
-# IMEIs and each other; deterministic and static repeat by design.
+# Set _IMEI1 and _IMEI2. Random ones differ from the current IMEIs, those from
+# before a pending SIM swap, the factory IMEIs and each other; deterministic and static repeat by design.
 # $1 = slot 1 mode, $2 = slot 2 mode
 GEN_IMEI_PAIR() {
     _IMEI_AVOID="$(READ_IMEI) $(READ_IMEI_SLOT2)\
+ $(_pending_value OLD_IMEI1) $(_pending_value OLD_IMEI2)\
  $(uci -q get blue-merle.factory.slot1_imei) $(uci -q get blue-merle.factory.slot2_imei)"
     _IMEI_AVOID=$(echo $_IMEI_AVOID)
     _IMEI1=$(_gen_imei 1 "$1")

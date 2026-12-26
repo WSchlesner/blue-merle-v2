@@ -57,7 +57,7 @@ case "$1" in
         _opt_host=$(uci -q get blue-merle.options.randomize_hostname 2>/dev/null)
         _opt_pass=$(uci -q get blue-merle.options.randomize_password 2>/dev/null)
         _opt_boot=$(uci -q get blue-merle.options.randomize_on_boot 2>/dev/null)
-        _opt_repeater=$(_opt_on clear_repeater && echo 1 || echo 0)
+        _opt_repeater=$(_repeater_mode)
         _opt_sims=$(_opt_on clear_sim_records && echo 1 || echo 0)
         _opt_mode1=$(uci -q get blue-merle.options.imei_mode_slot1 2>/dev/null)
         _opt_mode2=$(uci -q get blue-merle.options.imei_mode_slot2 2>/dev/null)
@@ -141,10 +141,16 @@ case "$1" in
         # Validate per key — the LuCI client validates too, but anything with
         # rpcd exec access can call this directly, so never trust the value.
         case "$_key" in
-            randomize_mac|randomize_ssid|randomize_hostname|randomize_password|randomize_on_boot|touch_enabled|clear_repeater|clear_sim_records)
+            randomize_mac|randomize_ssid|randomize_hostname|randomize_password|randomize_on_boot|touch_enabled|clear_sim_records)
                 case "$_val" in
                     0|1) ;;
                     *) printf '{"error":"value must be 0 or 1"}\n'; exit 1 ;;
+                esac
+                ;;
+            clear_repeater)
+                case "$_val" in
+                    off|identity|all) ;;
+                    *) printf '{"error":"invalid repeater setting"}\n'; exit 1 ;;
                 esac
                 ;;
             log_level)

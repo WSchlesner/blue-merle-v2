@@ -38,6 +38,7 @@ start() {
     _opt_enabled randomize_hostname && RANDOMIZE_HOSTNAME
     _opt_enabled randomize_password && RANDOMIZE_PASSWORD
     ROTATE_SYSTEM_IDS
+    CLEAR_AFTER_WIRELESS_ROTATION
     date '+%Y-%m-%d %H:%M (boot)' > /etc/blue-merle.last_wireless_rotate
 }
 

@@ -314,6 +314,8 @@ All three fall back to Random (with a warning) if their inputs are unavailable, 
 
 The modem turns its radio on by itself a few seconds into startup. When a SIM swap is unfinished, `blue-merle-radio-guard` (S16) turns it off first, so the temporary IMEIs are never transmitted; the completion step then writes the final IMEIs and turns it on. The same applies when airplane mode is on, which GL's firmware otherwise applies only after the SIMs have registered. The admin page warns if the radio was already on.
 
+**The margin is small, so retest this after every Mudi 7 firmware update.** On firmware 4.10.4 the modem first answers commands about 36 seconds into startup, the guard's radio-off command goes out by about 38 seconds, and without the guard the radio comes on somewhere between 35 and 39 seconds. The guard found the radio still off in all 7 tested startups, but it has at most a few seconds to spare, and a firmware update can change that. After updating, restart with airplane mode on and again during a SIM swap: the admin page must show no startup warning, and the SIMs must not register while airplane mode is on.
+
 The problem with a naive swap: if the modem ever holds *old SIM + new IMEI* (or vice versa), the two identities become linkable. Blue Merle splits the swap across a power cycle so they never coexist on air:
 
 1. **Stage 1** (`blue-merle sim-swap`, touchscreen, or LuCI): RF off → random **throwaway** IMEIs written to both slots → state saved → device powers off

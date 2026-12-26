@@ -47,6 +47,10 @@ check "identifiers blanked, times kept" \
     "$(tr '\n' ' ' < "$_SYSLOG" | sed 's/ $//')"
 check "system log rewritten in place" "$_inode" "$(ls -i "$_SYSLOG" | awk '{print $1}')"
 
+echo 'imsi 001010000000001' > "$_SYSLOG.old"
+SCRUB_SYSLOG
+check "renamed old log cleaned too" "imsi 000000000000000" "$(cat "$_SYSLOG.old")"
+
 # ── factory IDs
 _USB_SERIAL_FILE="$DIR/adb"; _WIFI_CMD_LOG="$DIR/wifi"; _BM_CONFIG="$DIR/cfg"
 echo a1b2c3d4 > "$_USB_SERIAL_FILE"; echo "mac history" > "$_WIFI_CMD_LOG"; : > "$_BM_CONFIG"

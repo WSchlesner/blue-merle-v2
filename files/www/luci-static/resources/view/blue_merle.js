@@ -138,6 +138,17 @@ return view.extend({
             ]);
         }
 
+        // The USB serial and IPv6 prefix are applied at startup. The live USB
+        // serial shows whether a restart is still needed.
+        function restartValue(cur, fac) {
+            var rotated = fac && fac !== '---' && cur !== fac;
+            var waiting = st.usb_live && st.usb_serial && st.usb_live !== st.usb_serial;
+            return E('span', { 'style': rotated ? 'color:#1a7f3c;font-weight:bold' : '' }, [
+                cur || '—',
+                waiting ? E('div', { 'style': 'font-size:.82em;font-weight:normal;color:var(--text-color-medium)' }, [ 'Takes effect after a restart' ]) : ''
+            ]);
+        }
+
         function passwordRow(label, cur, fac) {
             var isRotated = fac && fac !== '—' && cur && cur !== fac;
             var hasCur = cur && cur !== '—';
@@ -431,6 +442,8 @@ return view.extend({
                         row('6 GHz Guest BSSID', st.mac_guest6g, st.factory_mac_guest6g),
                         row('LAN MAC', st.mac_lan, st.factory_mac_lan),
                         row('Hostname', st.hostname, st.factory_host),
+                        row('USB Serial', restartValue(st.usb_serial, st.factory_usb), st.factory_usb),
+                        row('IPv6 Local Prefix', restartValue(st.ula, st.factory_ula), st.factory_ula),
                         passwordRow('Main WiFi Password', st.wifi2g_key, st.factory_wifi2g_key),
                         passwordRow('Guest WiFi Password', st.guest2g_key, st.factory_guest2g_key)
                     ])

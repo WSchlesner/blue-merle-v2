@@ -48,15 +48,22 @@ _SYSLOG=/etc/sys_log
 # Blank MACs and every run of 15+ digits (IMEI, IMSI, ICCID, EID). Streams
 # through a RAM file and writes back into the same file, which the log writer
 # keeps open for appending.
-SCRUB_SYSLOG() {
+_scrub_log_file() {
     local _tmp
-    [ -f "$_SYSLOG" ] || return 0
+    [ -f "$1" ] || return 0
     _tmp=$(mktemp) || return 0
     sed -E -e 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/00:00:00:00:00:00/g' \
-           -e 's/[0-9]{15,}/000000000000000/g' "$_SYSLOG" > "$_tmp" \
-        && cat "$_tmp" > "$_SYSLOG"
+           -e 's/[0-9]{15,}/000000000000000/g' "$1" > "$_tmp" \
+        && cat "$_tmp" > "$1"
     rm -f "$_tmp"
     return 0
+}
+
+# At its size limit the log is renamed to .old, which needs cleaning too.
+SCRUB_SYSLOG() {
+    _scrub_log_file "$_SYSLOG.old"
+    _scrub_log_file "$_SYSLOG"
+    _debug "system log cleaned"
 }
 
 # ── Identifiers restored by "Restore Factory" ─────────────────────────────────
@@ -137,6 +144,7 @@ _repeater_wanted() {
 # GL keeps the joined network in both the repeater list and the Wi-Fi config.
 CLEAR_REPEATER() {
     local _key
+    _debug "forgetting saved repeater networks"
     while uci -q delete "repeater.@network[0]"; do :; done
     uci commit repeater
     uci -q get wireless.sta >/dev/null || return 0
@@ -174,6 +182,7 @@ PRUNE_SIM_RECORDS() {
         _log warning "SIM records kept: could not read the inserted SIMs"
         return 1
     }
+    _debug "removing records of SIMs that are not inserted"
     for _file in "$_CELL_DIR/sim_map.json" "$_CELL_DIR/history_apn_database.json"; do
         [ -f "$_file" ] || continue
         lua "${_BM_LIB}/prune_records.lua" "$_file" $_keep \

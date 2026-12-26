@@ -387,6 +387,7 @@ _gen_imei() {
 # Disable RF (SIM stays powered). Use before writing IMEI to prevent any
 # transmission of the old IMEI after the write begins.
 MODEM_RF_DISABLE() {
+    _debug "turning the radio off"
     _at AT+CFUN=4 >/dev/null 2>&1
     sleep 2
 }
@@ -411,6 +412,7 @@ MODEM_RESET_FOR_PRIVACY() {
     # across reboots, making cellular_manager skip SIM detection on next boot.
     _at AT+CFUN=4 >/dev/null 2>&1    # RF off
     sleep 3
+    _debug "turning the radio on, waiting for registration"
     _at AT+CFUN=1 >/dev/null 2>&1    # RF on
     sleep 2
     _at AT+COPS=0 >/dev/null 2>&1    # auto re-attach
@@ -431,6 +433,7 @@ MODEM_RESET_FOR_PRIVACY() {
     # Restart GL-iNet cellular manager so its IMEI cache reflects the new values.
     # This keeps Settings → About Device in sync with the actual modem state.
     /etc/init.d/gl_cellular_manager restart >/dev/null 2>&1
+    _debug "registration wait ended after ${elapsed}s (result ${_result})"
 
     return $_result
 }

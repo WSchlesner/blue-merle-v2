@@ -86,9 +86,21 @@ SCRUB_SYSLOG() {
     _debug "system log cleaned"
 }
 
-# When identity changes: a log in RAM is emptied outright, one on flash is
-# blanked so its history is kept.
+# The kernel log and the hotspot's debug logs hold the addresses of networks and
+# nearby devices. _WIFI_DIR is set in privacy.sh.
+_clear_debug_logs() {
+    local _log
+    dmesg -c >/dev/null 2>&1
+    for _log in "$_WIFI_DIR"/hostapd-wlan*.log; do
+        [ -f "$_log" ] && : > "$_log"
+    done
+    return 0
+}
+
+# When identity changes: the debug logs and a system log in RAM are emptied
+# outright; a system log on flash is blanked so its history is kept.
 CLEAR_SYSLOG() {
+    _clear_debug_logs
     if [ "$(_syslog_file)" != "$_SYSLOG_RAM" ]; then
         SCRUB_SYSLOG
         return 0

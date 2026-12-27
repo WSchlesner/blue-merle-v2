@@ -133,6 +133,19 @@ _clear_station_files() {
     return 0
 }
 
+# GL disconnects in the background, and the client logs until it has exited.
+_wait_station_exit() {
+    local _tries=0
+    while pidof wpa_supplicant >/dev/null 2>&1; do
+        if [ "$_tries" -ge 15 ]; then
+            _log warning "repeater: Wi-Fi client still running"
+            return 1
+        fi
+        sleep 1
+        _tries=$((_tries + 1))
+    done
+}
+
 # Deleting the config alone leaves the live link up, so GL is told to drop it.
 _disconnect_repeater() {
     ubus -t 10 call repeater disconnect >/dev/null 2>&1 \
@@ -156,6 +169,7 @@ CLEAR_REPEATER() {
     _debug "forgetting saved repeater networks"
     _disconnect_repeater
     _forget_repeater_config
+    _wait_station_exit
     _clear_station_files
 }
 

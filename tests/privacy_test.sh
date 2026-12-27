@@ -28,6 +28,10 @@ uci() {
 mkdir "$DIR/u"
 logger() { echo "$*" >> "$DIR/logged"; }
 sleep() { :; }
+# Never the host's kernel log, processes or Wi-Fi files.
+dmesg() { echo "$*" >> "$DIR/dmesg"; }
+pidof() { return 1; }
+_WIFI_DIR="$DIR/none"
 
 # ── log levels
 for _case in "none:0:0" "min:1:0" "verbose:1:1" ":1:0"; do
@@ -95,6 +99,17 @@ uci set blue-merle.options.syslog_store=memory; APPLY_SYSLOG_MODE
 uci set blue-merle.options.syslog_store=storage; APPLY_SYSLOG_MODE
 check "switching back to storage" "$_SYSLOG" "$(_syslog_file)"
 
+# ── kernel and hotspot logs
+_WIFI_DIR="$DIR/ap"; mkdir "$_WIFI_DIR"
+for _mode in memory storage; do
+    uci set "blue-merle.options.syslog_store=$_mode"; APPLY_SYSLOG_MODE
+    echo 'STA aa:bb:cc:00:11:22' > "$_WIFI_DIR/hostapd-wlan0.log"
+    echo conf > "$_WIFI_DIR/hostapd-wlan0.conf"; : > "$DIR/dmesg"
+    CLEAR_SYSLOG
+    check "kernel and hotspot logs cleared ($_mode)" "-c 0 conf" \
+        "$(cat "$DIR/dmesg") $(($(wc -c < "$_WIFI_DIR/hostapd-wlan0.log"))) $(cat "$_WIFI_DIR/hostapd-wlan0.conf")"
+done
+
 # ── repeater
 uci set "repeater.@network[0]=network"; uci set wireless.sta=wifi-iface
 uci set wireless.sta.ssid=Home; uci set wireless.sta.key=secret; uci set wireless.sta.bssid=aa
@@ -116,6 +131,21 @@ rm -f "$_WIFI_DIR"/*; CLEAR_REPEATER
 check "failed disconnect warns and still forgets" "1 absent" \
     "$(grep -c 'could not disconnect' "$DIR/logged") $(uci get wireless.sta.ssid >/dev/null || echo absent)"
 check "no station files is fine" "" "$(ls "$_WIFI_DIR")"
+
+# The client keeps logging until it exits, two checks from now.
+ubus() { :; }; _alive=2; : > "$DIR/logged"
+pidof() {
+    [ "$_alive" -gt 0 ] || return 1
+    _alive=$((_alive - 1)); echo 'closing Home' >> "$_WIFI_DIR/wpa_supplicant-wlan4.log"
+}
+: > "$_WIFI_DIR/wpa_supplicant-wlan4.log"; CLEAR_REPEATER
+check "log emptied after the Wi-Fi client exits" "0 0" \
+    "$_alive $(($(wc -c < "$_WIFI_DIR/wpa_supplicant-wlan4.log")))"
+
+pidof() { return 0; }; echo Home > "$_WIFI_DIR/wpa_supplicant-wlan4.log"; : > "$DIR/logged"; CLEAR_REPEATER
+check "stuck Wi-Fi client warns and still clears" "1 0" \
+    "$(grep -c 'still running' "$DIR/logged") $(($(wc -c < "$_WIFI_DIR/wpa_supplicant-wlan4.log")))"
+pidof() { return 1; }
 
 # ── inserted SIMs
 gl_modem() {

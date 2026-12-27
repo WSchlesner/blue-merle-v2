@@ -1,10 +1,10 @@
 #!/bin/sh /etc/rc.common
-# blue-merle v2 — sim-swap Stage 2 completion
+# blue-merle v2 - sim-swap Stage 2 completion
 #
 # Runs at START=25, after gl_cellular_manager (S23) has initialized the modem
 # subsystem and the AT socket is responsive.
 #
-# Note: S18 and S22 were tested and failed — the Quectel MHI modem stack on
+# Note: S18 and S22 were tested and failed - the Quectel MHI modem stack on
 # the RG650V-NA requires gl_cellular_manager to fully initialize before the
 # AT socket accepts commands. S25 is the earliest reliable priority.
 #
@@ -22,7 +22,7 @@ START=25
 STOP=99
 
 # Poll until the modem AT interface is truly ready, or 30s timeout.
-# Checks both that the socket file exists AND that ATI returns OK — gl_modem
+# Checks both that the socket file exists AND that ATI returns OK - gl_modem
 # exits 0 even when the socket isn't yet accepting connections, so a simple
 # exit-code check is insufficient.
 _wait_for_at() {
@@ -68,19 +68,19 @@ start() {
     _debug "sim-swap throwaway check: slot2 $(_decode_reg_stat "$(_read_reg_stat 2)")"
 
     # Cold boot already power-cycled the modem and read the new SIM.
-    # Read IMSIs directly — no CFUN reinit cycle needed.
+    # Read IMSIs directly - no CFUN reinit cycle needed.
     local new_imsi1 new_imsi2
     new_imsi1=$(READ_IMSI_SLOT1 2>/dev/null)
     new_imsi2=$(READ_IMSI_SLOT2 2>/dev/null)
 
     if [ -n "$OLD_IMSI1" ] && [ "$OLD_IMSI1" = "$new_imsi1" ]; then
-        _log warning "sim-swap: slot 1 IMSI unchanged — was SIM swapped?"
+        _log warning "sim-swap: slot 1 IMSI unchanged - was SIM swapped?"
     fi
     if [ -n "$OLD_IMSI2" ] && [ "$OLD_IMSI2" = "$new_imsi2" ]; then
-        _log warning "sim-swap: slot 2 IMSI unchanged — was SIM swapped?"
+        _log warning "sim-swap: slot 2 IMSI unchanged - was SIM swapped?"
     fi
 
-    # Disable RF before writing — throwaway IMEI never broadcasts on this boot.
+    # Disable RF before writing - throwaway IMEI never broadcasts on this boot.
     _screen_msg "SIM swap: writing final IMEIs..."
     MODEM_RF_DISABLE
 

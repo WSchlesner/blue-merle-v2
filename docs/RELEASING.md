@@ -20,7 +20,7 @@ Pushing a tag matching `v*.*.*` (e.g. `v1.0.1`) triggers both workflows:
 | `sdk-build.yml` (Build SDK) | OpenWrt 23.05.4 SDK, compiles everything from source | `blue-merle-v2_<ver>-SDK-Release.ipk` |
 
 Both workflows verify the tag against `PKG_VERSION` in both files and **fail
-on purpose** if they disagree — bump the files first, then tag. The first
+on purpose** if they disagree - bump the files first, then tag. The first
 workflow to finish creates the GitHub release; the other attaches its IPK to
 the same tag. GitHub adds the source `zip`/`tar.gz` automatically, so a
 finished release has **4 assets**.
@@ -55,7 +55,7 @@ Once a tag has been pushed and the release is public:
 - **Never move or delete it.** Users' downloads and checksums depend on it.
   If something is wrong, fix it on `main` and cut the next patch version.
 - **Never force-push `main`.** Anyone who cloned would diverge.
-- A workflow **re-run rebuilds the same commit** the tag points at — it never
+- A workflow **re-run rebuilds the same commit** the tag points at - it never
   picks up new pushes. If the code changed, the fix is a new version, not a
   re-run. Re-runs are only useful for transient CI failures (network errors,
   runner hiccups).
@@ -75,7 +75,7 @@ git tag -d v1.1.0                    # delete locally
 git push origin --delete v1.1.0      # delete on GitHub (pre-publication only!)
 ```
 
-### Releases (GitHub-side objects — use `gh` or the web UI)
+### Releases (GitHub-side objects - use `gh` or the web UI)
 
 ```sh
 gh release list
@@ -92,7 +92,7 @@ gh release delete v1.0.0 --cleanup-tag   # delete both (pre-publication only!)
 gh run list --workflow=build.yml
 gh run list --workflow=sdk-build.yml
 gh run watch                         # live-tail the most recent run
-gh run rerun <run-id>                # same commit only — see rules above
+gh run rerun <run-id>                # same commit only - see rules above
 gh workflow run sdk-build.yml        # manual trigger on main (workflow_dispatch)
 ```
 
@@ -113,7 +113,7 @@ git reset --hard origin/main         # make local exactly match remote (DISCARDS
 
 **Tag build fails with "Tag vX.Y.Z does not match PKG_VERSION".**
 You tagged before bumping. Bump both files, commit, push, then move the tag
-to the new commit — only safe because the release never finished publishing:
+to the new commit - only safe because the release never finished publishing:
 
 ```sh
 git tag -d v1.0.1
@@ -123,7 +123,7 @@ git push origin v1.0.1
 ```
 
 **Release has fewer than 4 assets.**
-One workflow failed or is still running — check the Actions tab. Once it
+One workflow failed or is still running - check the Actions tab. Once it
 succeeds (or is re-run after a transient failure), its IPK attaches to the
 existing release automatically.
 

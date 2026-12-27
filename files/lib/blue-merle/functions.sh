@@ -1,5 +1,5 @@
 #!/usr/bin/env ash
-# blue-merle v2 — helper functions
+# blue-merle v2 - helper functions
 # Device: GL-iNet GL-E5800 (Mudi 7), Quectel RG650V-NA, OpenWrt 23.05.4
 # Sourced by /usr/bin/blue-merle and the init.d services.
 
@@ -7,7 +7,7 @@ _BM_LIB=${_BM_LIB:-/lib/blue-merle}
 . "${_BM_LIB}/privacy.sh"
 
 BUS=CPU
-SUB=1  # logical subscription for _at() — slot 1 (-U 1); -U 0 alternates and must not be used
+SUB=1  # logical subscription for _at() - slot 1 (-U 1); -U 0 alternates and must not be used
 
 # ── Messaging ────────────────────────────────────────────────────────────────
 # Writes to syslog and stdout. During boot stdout goes to the system console;
@@ -20,7 +20,7 @@ _screen_msg() {
 _SCREENS_DIR=/usr/share/blue-merle/screens
 
 # Stop gl_screen (if running) and write a pre-rendered RGB565 frame to fb0.
-# Safe to call at any boot stage — stop is a no-op if gl_screen isn't running.
+# Safe to call at any boot stage - stop is a no-op if gl_screen isn't running.
 # Uses procd ubus delete before stop to prevent automatic respawn (gl_screen
 # has procd_set_param respawn which would otherwise restart it within seconds).
 # $1 = frame name (rotating|done|simswap|restoring|error|warning)
@@ -75,7 +75,7 @@ _screen_wake() {
 }
 
 # Restart gl_screen so the normal touchscreen UI returns.
-# Only call from user-triggered operations (rotate, restore) — boot scripts
+# Only call from user-triggered operations (rotate, restore) - boot scripts
 # should not call this; S80 starts gl_screen automatically.
 _screen_restore_display() {
     /etc/init.d/gl_screen start >/dev/null 2>&1
@@ -83,8 +83,8 @@ _screen_restore_display() {
 
 # Show the error frame on failure, then return to the normal UI.
 # For interactive (user-triggered) operations only. RF is intentionally left
-# disabled on failure — a privacy tool must never transmit a half-rotated
-# identity — so this only surfaces the failure, it does not re-enable RF.
+# disabled on failure - a privacy tool must never transmit a half-rotated
+# identity - so this only surfaces the failure, it does not re-enable RF.
 _screen_fail() {
     _screen_splash error
     sleep 3
@@ -114,7 +114,7 @@ READ_RADIO_STATE() {
 
 # Print how to recover after a failure that left RF disabled (CFUN=4).
 _recovery_hint() {
-    echo "blue-merle: RF is OFF (CFUN=4) — the device will not connect until recovered." >&2
+    echo "blue-merle: RF is OFF (CFUN=4) - the device will not connect until recovered." >&2
     echo "blue-merle: recover by re-running the operation, or 'blue-merle restore'," >&2
     echo "blue-merle: or force RF on manually: gl_modem -B ${BUS} -U 1 AT 'AT+CFUN=1'" >&2
 }
@@ -146,17 +146,17 @@ READ_ACTIVE_SLOT() {
 # ── IMEI read/write ──────────────────────────────────────────────────────────
 #
 # Dual-IMEI mapping on the RG650V-NA (DSDS device):
-#   AT+EGMR field 7  = SIM Slot 1 IMEI  — broadcast to the network by subscription 0
-#   AT+EGMR field 11 = SIM Slot 2 / eSIM IMEI — broadcast by subscription 1
+#   AT+EGMR field 7  = SIM Slot 1 IMEI  - broadcast to the network by subscription 0
+#   AT+EGMR field 11 = SIM Slot 2 / eSIM IMEI - broadcast by subscription 1
 #   SIM Slot 2 and eSIM are mutually exclusive (same physical slot, different card types).
 #   Both fields must be rotated independently on every rotation.
 
-# SIM Slot 1 IMEI — AT+EGMR field 7
+# SIM Slot 1 IMEI - AT+EGMR field 7
 READ_IMEI() {
     _at "AT+EGMR=0,7" | tr -d '\r' | grep -oE '[0-9]{15}'
 }
 
-# SIM Slot 2 / eSIM IMEI — AT+EGMR field 11
+# SIM Slot 2 / eSIM IMEI - AT+EGMR field 11
 READ_IMEI_SLOT2() {
     _at "AT+EGMR=0,11" | tr -d '\r' | grep -oE '[0-9]{15}'
 }
@@ -177,7 +177,7 @@ _read_imsi() {
 READ_IMSI_SLOT1() { _read_imsi 1; }
 READ_IMSI_SLOT2() { _read_imsi 2; }
 
-# Read ICCID via gl_modem subscription $1 — try AT+QCCID, fall back to AT+CCID.
+# Read ICCID via gl_modem subscription $1 - try AT+QCCID, fall back to AT+CCID.
 _read_iccid() {
     local sub="$1" out
     out=$(gl_modem -B "$BUS" -U "$sub" AT AT+QCCID | tr -d '\r')
@@ -212,12 +212,12 @@ _set_imei() {
     sleep 1
 }
 
-# SIM Slot 1 IMEI — AT+EGMR field 7.
+# SIM Slot 1 IMEI - AT+EGMR field 7.
 SET_IMEI_SLOT1() {
     _set_imei 7 "$1" "slot 1"
 }
 
-# SIM Slot 2 / eSIM IMEI — AT+EGMR field 11.
+# SIM Slot 2 / eSIM IMEI - AT+EGMR field 11.
 # Also updates /root/esim/imei so the eSIM LPA uses this IMEI for RSP identity.
 SET_IMEI_SLOT2() {
     _set_imei 11 "$1" "slot 2/eSIM" || return 1
@@ -344,7 +344,7 @@ _gen_imei() {
             imsi=$(READ_IMSI_SLOT2 2>/dev/null)
         fi
         if [ -z "$imsi" ]; then
-            echo "blue-merle: slot ${slot} IMSI not available — using random IMEI" >&2
+            echo "blue-merle: slot ${slot} IMSI not available - using random IMEI" >&2
             GENERATE_IMEI
         else
             lua /lib/blue-merle/imei_generate.lua deterministic "$imsi"
@@ -358,18 +358,18 @@ _gen_imei() {
         fi
         case "$static_imei" in
             '')
-                echo "blue-merle: slot ${slot} static IMEI not configured — using random IMEI" >&2
+                echo "blue-merle: slot ${slot} static IMEI not configured - using random IMEI" >&2
                 GENERATE_IMEI
                 ;;
             *[!0-9]*)
-                echo "blue-merle: slot ${slot} static IMEI invalid — using random IMEI" >&2
+                echo "blue-merle: slot ${slot} static IMEI invalid - using random IMEI" >&2
                 GENERATE_IMEI
                 ;;
             *)
                 if [ ${#static_imei} -eq 15 ]; then
                     printf '%s\n' "$static_imei"
                 else
-                    echo "blue-merle: slot ${slot} static IMEI is not 15 digits — using random IMEI" >&2
+                    echo "blue-merle: slot ${slot} static IMEI is not 15 digits - using random IMEI" >&2
                     GENERATE_IMEI
                 fi
                 ;;
@@ -380,9 +380,9 @@ _gen_imei() {
 }
 
 # ── Modem RF helpers ─────────────────────────────────────────────────────────
-# AT+CFUN=1,1 causes a FULL device reboot (~3-4 min) — do NOT use.
-# AT+QPOWD bricks the modem until device reboot — do NOT use.
-# AT+QPRTPARA=3 is Quectel internal only — do NOT use.
+# AT+CFUN=1,1 causes a FULL device reboot (~3-4 min) - do NOT use.
+# AT+QPOWD bricks the modem until device reboot - do NOT use.
+# AT+QPRTPARA=3 is Quectel internal only - do NOT use.
 
 # Disable RF (SIM stays powered). Use before writing IMEI to prevent any
 # transmission of the old IMEI after the write begins.
@@ -395,7 +395,7 @@ MODEM_RF_DISABLE() {
 # Re-enable RF and wait for network re-attachment, then restart
 # gl_cellular_manager so its cached IMEI matches the modem.
 # Blocks until re-attach or timeout: $1 seconds if given, else
-# blue-merle.options.register_timeout, else 120. A timeout is non-fatal —
+# blue-merle.options.register_timeout, else 120. A timeout is non-fatal -
 # RF stays on and the modem keeps retrying registration in the background.
 MODEM_RESET_FOR_PRIVACY() {
     # Airplane mode keeps the radio off. The cellular manager is left alone:
@@ -408,7 +408,7 @@ MODEM_RESET_FOR_PRIVACY() {
     local timeout="${1:-$(uci -q get blue-merle.options.register_timeout 2>/dev/null)}"
     case "$timeout" in ''|*[!0-9]*) timeout=120 ;; esac
 
-    # Do NOT use cm_stop_dial — it writes allow_dial=0 to UCI flash and persists
+    # Do NOT use cm_stop_dial - it writes allow_dial=0 to UCI flash and persists
     # across reboots, making cellular_manager skip SIM detection on next boot.
     _at AT+CFUN=4 >/dev/null 2>&1    # RF off
     sleep 3
@@ -459,7 +459,7 @@ _read_reg_stat() {
         | grep -o '+CEREG: [0-9],[0-9]*' | cut -d, -f2
 }
 
-# Operator name (long alphanumeric form) — empty when not registered.
+# Operator name (long alphanumeric form) - empty when not registered.
 READ_OPERATOR() {  # $1 = slot (default 1)
     gl_modem -B "$BUS" -U "${1:-1}" AT 'AT+COPS?' | tr -d '\r' | sed -n 's/.*+COPS: [0-9],[0-9],"\([^"]*\)".*/\1/p'
 }
@@ -527,7 +527,7 @@ _load_router_identities() {
 }
 
 # Pick ONE router OUI+brand for this rotation. A real consumer router uses the
-# same vendor OUI on every band, and its default SSID matches that vendor —
+# same vendor OUI on every band, and its default SSID matches that vendor -
 # mixing vendors across bands (or vs. the SSID) is a fingerprinting flag.
 # Sets _BM_ROUTER_OUI and _BM_ROUTER_BRAND; TP-Link fallback if the pool is missing.
 _pick_router_identity() {
@@ -553,7 +553,7 @@ MAC_GEN() {
         ouis=$(_load_ouis "$category")
         oui=$(_pick_oui "$ouis")
     fi
-    # Force LA bit on first octet (0x02 mask) — keeps channel co-location intact.
+    # Force LA bit on first octet (0x02 mask) - keeps channel co-location intact.
     local _first _rest
     _first=$(printf '%02x' $(( 0x${oui%%:*} | 0x02 )))
     _rest=${oui#*:}
@@ -683,7 +683,7 @@ _SESSION_BRAND_FILE=/tmp/blue-merle.session_brand
 
 RANDOMIZE_MACADDR() {
     local _radio _iface
-    # Disable GL-iNet's BSSID randomization — we own MAC rotation from here.
+    # Disable GL-iNet's BSSID randomization - we own MAC rotation from here.
     # LA bit is forced in MAC_GEN so Qualcomm's channel co-location still works.
     for _radio in wifi0 wifi1 wifi2; do
         uci -q set "wireless.${_radio}.random_bssid=0" 2>/dev/null
@@ -698,7 +698,7 @@ RANDOMIZE_MACADDR() {
     done
     SET_LAN_MAC "$(MAC_GEN_ROUTER "$_BM_ROUTER_OUI")"
     # STA (repeater upstream): client-class OUI MACs, one per saved network.
-    # repeater.@main[0].macaddr is a device-management field — do not touch.
+    # repeater.@main[0].macaddr is a device-management field - do not touch.
     uci get wireless.sta >/dev/null 2>&1 && ROTATE_STA_MACS
     uci commit wireless
 }

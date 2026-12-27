@@ -181,7 +181,7 @@ FRAMES = [
         ("RF left OFF for privacy.",       14, GRAY,  6),
         ("See the Blue Merle admin page",  11, DIM,  10),
     ]),
-    # warning — soft failure: IMEIs were written but the modem did not
+    # warning - soft failure: IMEIs were written but the modem did not
     # re-register within the timeout; it keeps retrying in the background.
     ("warning",   "Warning",      ORANGE, [
         ("Modem did not re-register.",     14, GRAY, 14),

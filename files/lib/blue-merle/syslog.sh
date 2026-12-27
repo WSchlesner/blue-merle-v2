@@ -1,5 +1,5 @@
 #!/usr/bin/env ash
-# blue-merle v2 — GL's system log: where it is kept and what is cleared from it.
+# blue-merle v2 - GL's system log: where it is kept and what is cleared from it.
 # Sourced by privacy.sh.
 
 _SYSLOG_FLASH=/etc/sys_log

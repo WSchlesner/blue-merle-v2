@@ -1,5 +1,5 @@
 #!/bin/sh
-# blue-merle rpcd exec backend — called by LuCI2 via fs.exec().
+# blue-merle rpcd exec backend - called by LuCI2 via fs.exec().
 # Subcommands: status, rotate, rotate_wireless, restore, sim_swap, imsi,
 #              set:<key>=<val>, log
 
@@ -123,7 +123,7 @@ case "$1" in
         ;;
     imsi)
         # Async slow lane: IMSI plus live network state (registration,
-        # operator, signal) — the page renders fast and fills these in late.
+        # operator, signal) - the page renders fast and fills these in late.
         _slot_imsi() {
             local _raw _imsi _cpin
             _raw=$(gl_modem -B CPU -U "$1" AT AT+CIMI 2>/dev/null | tr -d '\r')
@@ -148,7 +148,7 @@ case "$1" in
         _kv="${1#set:}"
         _key="${_kv%%=*}"
         _val="${_kv#*=}"
-        # Validate per key — the LuCI client validates too, but anything with
+        # Validate per key - the LuCI client validates too, but anything with
         # rpcd exec access can call this directly, so never trust the value.
         case "$_key" in
             randomize_mac|randomize_ssid|randomize_hostname|randomize_password|randomize_on_boot|touch_enabled|clear_sim_records|rotate_usb|rotate_ipv6)

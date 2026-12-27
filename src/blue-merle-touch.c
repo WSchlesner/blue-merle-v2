@@ -1,5 +1,5 @@
 /*
- * blue-merle-touch — intercepts long-press on the clock area of the GL-E5800
+ * blue-merle-touch - intercepts long-press on the clock area of the GL-E5800
  * touchscreen and triggers blue-merle sim-swap.
  *
  * The action fires while the finger is still down, after HOLD_MS. It runs
@@ -7,7 +7,7 @@
  * `blue-merle-touch --wait-tap N` to watch for the cancelling tap.
  *
  * Reads /dev/input/event0 non-exclusively alongside gl_screen.
- * Does NOT grab the device — gl_screen continues to function normally.
+ * Does NOT grab the device - gl_screen continues to function normally.
  *
  * Clock region (evdev coordinates, confirmed on device):
  *   X: 0–80, Y: 0–30  (screen is 240×320, Y=0=top)
@@ -31,7 +31,7 @@
 #define HOLD_MS        2000   /* hold duration required to trigger (milliseconds) */
 #define COOLDOWN_SECS  10
 
-/* Clock region (top-left status bar) — confirmed via live evdev capture, tap at X=28 Y=15 */
+/* Clock region (top-left status bar) - confirmed via live evdev capture, tap at X=28 Y=15 */
 #define X_MIN    0
 #define X_MAX   80
 #define Y_MIN    0
@@ -80,7 +80,7 @@ static void trigger_sim_swap(void)
         return;
     }
     last_trigger = now_ms();
-    syslog(LOG_NOTICE, "clock long-press — asking to confirm sim-swap");
+    syslog(LOG_NOTICE, "clock long-press - asking to confirm sim-swap");
 
     pid_t pid = fork();
     if (pid == 0) {
@@ -159,11 +159,11 @@ int main(int argc, char **argv)
 
     /* Ignore SIGCHLD so forked children are reaped automatically */
     signal(SIGCHLD, SIG_IGN);
-    syslog(LOG_INFO, "watching %s — clock region X:%d-%d Y:%d-%d",
+    syslog(LOG_INFO, "watching %s - clock region X:%d-%d Y:%d-%d",
            EVENT_DEVICE, X_MIN, X_MAX, Y_MIN, Y_MAX);
 
     int status = watch_clock(fd);
-    syslog(LOG_WARNING, "read loop ended — %s closed or error", EVENT_DEVICE);
+    syslog(LOG_WARNING, "read loop ended - %s closed or error", EVENT_DEVICE);
     close(fd);
     return status;
 }

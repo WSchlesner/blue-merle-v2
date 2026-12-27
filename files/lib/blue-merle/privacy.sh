@@ -1,5 +1,5 @@
 #!/usr/bin/env ash
-# blue-merle v2 — logging and on-device trace cleanup.
+# blue-merle v2 - logging and on-device trace cleanup.
 # Sourced by functions.sh.
 
 # ── Logging ───────────────────────────────────────────────────────────────────

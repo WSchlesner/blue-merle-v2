@@ -23,7 +23,7 @@ define Package/blue-merle-v2/description
 	IMEIs change only when you ask.
 endef
 
-# Local source package — no PKG_SOURCE tarball, so stage src/ into the
+# Local source package - no PKG_SOURCE tarball, so stage src/ into the
 # build dir ourselves before compiling the touchscreen daemon.
 define Build/Prepare
 	mkdir -p $(PKG_BUILD_DIR)
@@ -90,7 +90,7 @@ define Package/blue-merle-v2/preinst
 
 _require_tty() {
 	if [ ! -t 0 ]; then
-		echo "Non-interactive install — cannot confirm. Re-run 'opkg install' from an SSH shell."
+		echo "Non-interactive install - cannot confirm. Re-run 'opkg install' from an SSH shell."
 		exit 1
 	fi
 }
@@ -139,7 +139,7 @@ if [ -f /etc/glversion ]; then
 			echo "Firmware $$GL_VERSION confirmed supported."
 			;;
 		4.8.*)
-			echo "Firmware $$GL_VERSION is newer than tested — probably compatible."
+			echo "Firmware $$GL_VERSION is newer than tested - probably compatible."
 			_abort_version
 			;;
 		4.*)
@@ -163,7 +163,7 @@ define Package/blue-merle-v2/postinst
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 
-# Disable GL-iNet's BSSID randomization — blue-merle owns MAC rotation.
+# Disable GL-iNet's BSSID randomization - blue-merle owns MAC rotation.
 for _radio in wifi0 wifi1 wifi2; do
 	uci -q set "wireless.$${_radio}.random_bssid=0" 2>/dev/null
 done
@@ -188,7 +188,7 @@ fi
 # Restart gl_clients against the now-tmpfs-backed database directory.
 [ -x /etc/init.d/gl_clients ] && /etc/init.d/gl_clients start 2>/dev/null
 
-# Capture factory state (idempotent — safe to run on reinstall).
+# Capture factory state (idempotent - safe to run on reinstall).
 /usr/bin/blue-merle install
 
 echo "blue-merle: installation complete. Rotate identity via: blue-merle rotate"
@@ -199,7 +199,7 @@ define Package/blue-merle-v2/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 
-# Stop AND disable while the init scripts still exist — opkg deletes
+# Stop AND disable while the init scripts still exist - opkg deletes
 # package files before postrm runs, so doing either there is a no-op.
 /etc/init.d/blue-merle-touch stop 2>/dev/null
 /etc/init.d/blue-merle-wireless stop 2>/dev/null

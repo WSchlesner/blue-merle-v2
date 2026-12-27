@@ -23,10 +23,10 @@ for _tool in ar tar install file; do
 done
 
 # The bundled touch daemon must be stripped (see README "Rebuilding the touch
-# daemon" — build with -s). An unstripped binary ships ~290 KB of debug
+# daemon" - build with -s). An unstripped binary ships ~290 KB of debug
 # symbols to the router for nothing.
 if file "$REPO/files/usr/bin/blue-merle-touch" | grep -q 'not stripped'; then
-    echo "ERROR: files/usr/bin/blue-merle-touch is unstripped — rebuild with 'gcc -s' or run aarch64 strip on it"
+    echo "ERROR: files/usr/bin/blue-merle-touch is unstripped - rebuild with 'gcc -s' or run aarch64 strip on it"
     exit 1
 fi
 
@@ -111,7 +111,7 @@ cat > "$CONTROL_DIR/preinst" <<'PREINST'
 
 _require_tty() {
     if [ ! -t 0 ]; then
-        echo "Non-interactive install — cannot confirm. Re-run 'opkg install' from an SSH shell."
+        echo "Non-interactive install - cannot confirm. Re-run 'opkg install' from an SSH shell."
         exit 1
     fi
 }
@@ -146,7 +146,7 @@ if [ -f /etc/glversion ]; then
     case "$GL_VERSION" in
         4.8.3|4.8.5|4.10.*)
                 echo "Firmware $GL_VERSION confirmed supported." ;;
-        4.8.*)  echo "Firmware $GL_VERSION is newer than tested — probably compatible."
+        4.8.*)  echo "Firmware $GL_VERSION is newer than tested - probably compatible."
                 _abort_version ;;
         4.*)    echo "Firmware $GL_VERSION has not been tested with blue-merle v2."
                 _abort_version ;;
@@ -197,7 +197,7 @@ cat > "$CONTROL_DIR/prerm" <<'PRERM'
 #!/bin/sh
 [ -n "${IPKG_INSTROOT}" ] && exit 0
 
-# Stop AND disable here, while the init scripts still exist — opkg deletes
+# Stop AND disable here, while the init scripts still exist - opkg deletes
 # package files before postrm runs, so doing either there is a no-op.
 /etc/init.d/blue-merle-touch stop 2>/dev/null
 /etc/init.d/blue-merle-wireless stop 2>/dev/null
@@ -262,7 +262,7 @@ printf '2.0\n' > "$BUILD_DIR/debian-binary"
 
 # ── Build IPK (gzip-compressed tar) ──────────────────────────────────────────
 # This opkg uses the classic ipkg format: a gzip-compressed tar containing
-# ./debian-binary, ./control.tar.gz, and ./data.tar.gz — NOT a Debian ar archive.
+# ./debian-binary, ./control.tar.gz, and ./data.tar.gz - NOT a Debian ar archive.
 
 echo "  Creating IPK..."
 rm -f "$OUTPUT"

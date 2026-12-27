@@ -1,16 +1,16 @@
-# Builds the package with the official OpenWrt SDK — compiles blue-merle-touch
+# Builds the package with the official OpenWrt SDK - compiles blue-merle-touch
 # from src/ for the target arch instead of bundling the pre-built binary that
 # build.yml ships. Both IPKs are attached to releases so users can choose the
 # fully-from-source build.
 #
-# SDK: 23.05.4 ipq807x/generic — the same OpenWrt release the GL-E5800
+# SDK: 23.05.4 ipq807x/generic - the same OpenWrt release the GL-E5800
 # firmware is based on, and the same aarch64_cortex-a53 musl ABI. (The
 # GL-E5800's own IPQ9574 SoC has no upstream stable SDK; any 23.05.4
 # aarch64_cortex-a53 target produces an identical package.)
 #
 # Compared to blue-merle v1's CI: same approach (SDK + package symlink +
 # defconfig + compile), but no `scripts/feeds update` and no `make
-# package/index` — our package is self-contained and we ship a single
+# package/index` - our package is self-contained and we ship a single
 # release IPK rather than an opkg feed, so neither step is needed.
 name: Build (SDK)
 
@@ -45,7 +45,7 @@ jobs:
           path: blue-merle-v2
 
       # The release version lives in build-ipk.sh and the Makefile, not in
-      # the tag — refuse to release when they disagree.
+      # the tag - refuse to release when they disagree.
       - name: Verify tag matches PKG_VERSION
         if: startsWith(github.ref, 'refs/tags/')
         run: |

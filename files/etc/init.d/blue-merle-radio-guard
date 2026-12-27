@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# blue-merle v2 — keeps the radio off early in startup
+# blue-merle v2 - keeps the radio off early in startup
 #
 # The modem starts at S15 and turns its radio on a few seconds later, long
 # before GL's services or the SIM-swap completion run. This turns it off first

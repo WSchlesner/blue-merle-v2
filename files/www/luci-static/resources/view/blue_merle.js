@@ -41,7 +41,7 @@ return view.extend({
         var st  = data[0] || {};
         var log = (data[1] || '').trim();
 
-        // The backend prints '---' for absent values — normalize to '' so
+        // The backend prints '---' for absent values - normalize to '' so
         // empty-checks and rotated-highlighting work on plain truthiness.
         Object.keys(st).forEach(function(k) {
             if (st[k] === '---') st[k] = '';
@@ -77,7 +77,7 @@ return view.extend({
         }
 
         function handleRotateImeis() {
-            startCountdown('Rotation started — allow 30–150 s for modem RF cycle.', 150);
+            startCountdown('Rotation started - allow 30–150 s for modem RF cycle.', 150);
             exec('rotate').catch(function(e) {
                 if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
                 showNotice('Error: ' + e.message, true);
@@ -108,7 +108,7 @@ return view.extend({
             if (!window.confirm('Confirm again: the device will shut down now.\n\nWhile it is off: swap the SIM(s). On the next boot the final IMEIs are written automatically before the modem attaches.'))
                 return;
             exec('sim_swap').then(function() {
-                showNotice('SIM swap started — the device is powering off. Swap SIM(s), then power back on.', false);
+                showNotice('SIM swap started - the device is powering off. Swap SIM(s), then power back on.', false);
             }).catch(function(e) {
                 showNotice('Error: ' + e.message, true);
             });
@@ -127,14 +127,14 @@ return view.extend({
         // cur can be a string or a pre-built Element (for async fields like IMSI)
         function row(label, cur, fac) {
             var curStr = typeof cur === 'string' ? cur : null;
-            var isRotated = curStr && fac && fac !== '—' && curStr !== fac;
+            var isRotated = curStr && fac && fac !== '-' && curStr !== fac;
             return E('tr', {}, [
                 E('td', { 'style': 'width:220px;padding:6px 8px;font-weight:bold' }, [ label ]),
                 E('td', { 'style': 'padding:6px 8px;font-family:monospace' +
                     (isRotated ? ';color:#1a7f3c;font-weight:bold' : '') },
-                    curStr !== null ? [ curStr || '—' ] : [ cur ]),
+                    curStr !== null ? [ curStr || '-' ] : [ cur ]),
                 E('td', { 'style': 'padding:6px 8px;font-family:monospace;color:#888' },
-                    [ fac && fac !== '—' ? fac : '' ])
+                    [ fac && fac !== '-' ? fac : '' ])
             ]);
         }
 
@@ -144,16 +144,16 @@ return view.extend({
             var rotated = fac && fac !== '---' && cur !== fac;
             var waiting = st.usb_live && st.usb_serial && st.usb_live !== st.usb_serial;
             return E('span', { 'style': rotated ? 'color:#1a7f3c;font-weight:bold' : '' }, [
-                cur || '—',
+                cur || '-',
                 waiting ? E('div', { 'style': 'font-size:.82em;font-weight:normal;color:var(--text-color-medium)' }, [ 'Takes effect after a restart' ]) : ''
             ]);
         }
 
         function passwordRow(label, cur, fac) {
-            var isRotated = fac && fac !== '—' && cur && cur !== fac;
-            var hasCur = cur && cur !== '—';
-            var hasFac = fac && fac !== '—';
-            var curMasked = hasCur ? '•'.repeat(cur.length) : '—';
+            var isRotated = fac && fac !== '-' && cur && cur !== fac;
+            var hasCur = cur && cur !== '-';
+            var hasFac = fac && fac !== '-';
+            var curMasked = hasCur ? '•'.repeat(cur.length) : '-';
             var curShowing = false;
             var curEl = E('span', { 'style': 'font-family:monospace' +
                 (isRotated ? ';color:#1a7f3c;font-weight:bold' : '') }, [ curMasked ]);
@@ -294,7 +294,7 @@ return view.extend({
                 }
                 if (!luhnValid(v)) {
                     inp.style.borderColor = '#c00';
-                    errEl.textContent = 'Invalid — Luhn checksum failed';
+                    errEl.textContent = 'Invalid - Luhn checksum failed';
                     errEl.style.display = '';
                     return false;
                 }
@@ -350,7 +350,7 @@ return view.extend({
         var modeDesc2El = E('div', { 'style': 'color:#888;font-size:.85em;margin-bottom:10px' }, [ modeDesc(mode2) ]);
 
         var page = E('div', { 'class': 'cbi-map' }, [
-            E('h2', {}, [ 'Blue Merle — Identity Randomization' ]),
+            E('h2', {}, [ 'Blue Merle - Identity Randomization' ]),
             noticeEl,
             // Radios off on purpose: not a failure, and no recovery steps.
             st.radio === 'off' && st.airplane === '1' && !st.last_error ?
@@ -372,7 +372,7 @@ return view.extend({
             ]) : E('span'),
 
             !st.installed ? E('div', { 'class': 'alert-message error', 'style': 'margin-bottom:1em' }, [
-                'Factory state not captured — run ',
+                'Factory state not captured - run ',
                 E('code', {}, [ 'blue-merle install' ]),
                 ' over SSH before using this page.'
             ]) : E('span'),
@@ -389,7 +389,7 @@ return view.extend({
                         E('tr', {}, [ E('td', { 'colspan': '3', 'style': 'padding:6px 8px 2px;font-size:.82em;font-weight:700;color:var(--text-color-high)' }, [ 'SIM Slot 1' ]) ]),
                         E('tr', {}, [
                             E('td', { 'style': 'padding:1px 8px;color:var(--text-color-medium);font-size:.82em' }, [ 'IMEI' ]),
-                            E('td', { 'style': 'padding:1px 8px;font-family:monospace' + (st.imei1 && st.factory_i1 && st.factory_i1 !== '---' && st.imei1 !== st.factory_i1 ? ';color:#1a7f3c;font-weight:bold' : '') }, [ st.imei1 || '—' ]),
+                            E('td', { 'style': 'padding:1px 8px;font-family:monospace' + (st.imei1 && st.factory_i1 && st.factory_i1 !== '---' && st.imei1 !== st.factory_i1 ? ';color:#1a7f3c;font-weight:bold' : '') }, [ st.imei1 || '-' ]),
                             E('td', { 'style': 'padding:1px 8px;font-family:monospace;color:var(--text-color-medium)' }, [ st.factory_i1 && st.factory_i1 !== '---' ? st.factory_i1 : '' ])
                         ]),
                         E('tr', {}, [
@@ -407,7 +407,7 @@ return view.extend({
                         E('tr', {}, [ E('td', { 'colspan': '3', 'style': 'padding:8px 8px 2px;font-size:.82em;font-weight:700;color:var(--text-color-high);border-top:1px solid var(--border-color-high)' }, [ 'SIM Slot 2 / eSIM' ]) ]),
                         E('tr', {}, [
                             E('td', { 'style': 'padding:1px 8px;color:var(--text-color-medium);font-size:.82em' }, [ 'IMEI' ]),
-                            E('td', { 'style': 'padding:1px 8px;font-family:monospace' + (st.imei2 && st.factory_i2 && st.factory_i2 !== '---' && st.imei2 !== st.factory_i2 ? ';color:#1a7f3c;font-weight:bold' : '') }, [ st.imei2 || '—' ]),
+                            E('td', { 'style': 'padding:1px 8px;font-family:monospace' + (st.imei2 && st.factory_i2 && st.factory_i2 !== '---' && st.imei2 !== st.factory_i2 ? ';color:#1a7f3c;font-weight:bold' : '') }, [ st.imei2 || '-' ]),
                             E('td', { 'style': 'padding:1px 8px;font-family:monospace;color:var(--text-color-medium)' }, [ st.factory_i2 && st.factory_i2 !== '---' ? st.factory_i2 : '' ])
                         ]),
                         E('tr', {}, [
@@ -539,13 +539,13 @@ return view.extend({
             section('Actions', [
                 E('dl', { 'style': 'margin:0 0 .75em;color:var(--text-color-medium);font-size:.9em;display:grid;grid-template-columns:auto 1fr;gap:2px 8px' }, [
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate IMEIs' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— writes new IMEIs using the selected mode and cycles modem RF for re-registration.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '- writes new IMEIs using the selected mode and cycles modem RF for re-registration.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate Wireless/System' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— immediately applies new MACs, SSIDs, hostname, and password per the checked options. A new USB serial and IPv6 prefix take effect after a restart.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '- immediately applies new MACs, SSIDs, hostname, and password per the checked options. A new USB serial and IPv6 prefix take effect after a restart.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'SIM Swap' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— writes throwaway IMEIs and powers the device off; swap SIM(s) while off, final IMEIs are written on next boot.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '- writes throwaway IMEIs and powers the device off; swap SIM(s) while off, final IMEIs are written on next boot.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Restore Factory' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— returns all identity values to factory state, forgets saved repeater networks and other SIMs, and cleans the logs.' ])
+                    E('dd', { 'style': 'margin:0' }, [ '- returns all identity values to factory state, forgets saved repeater networks and other SIMs, and cleans the logs.' ])
                 ]),
                 E('div', {}, [
                     E('button', {
@@ -580,7 +580,7 @@ return view.extend({
             ]),
 
             E('div', { 'style': 'text-align:center;color:var(--text-color-medium);font-size:.82em;margin-top:1em' },
-                [ 'Blue Merle v2 — version ' + (st.version || 'unknown') ])
+                [ 'Blue Merle v2 - version ' + (st.version || 'unknown') ])
         ].concat(log ? [
             // ── Last command log ──────────────────────────────────────────────
             E('details', { 'style': 'margin-top:1em' }, [
@@ -613,7 +613,7 @@ return view.extend({
             });
         });
 
-        // Populate IMSI + network state asynchronously — these are slow AT reads
+        // Populate IMSI + network state asynchronously - these are slow AT reads
         exec('imsi').then(function(out) {
             var r;
             try { r = JSON.parse(out); } catch(e) { r = {}; }

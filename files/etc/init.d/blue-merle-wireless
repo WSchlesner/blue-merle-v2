@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# blue-merle v2 — boot-time wireless identity randomization
+# blue-merle v2 - boot-time wireless identity randomization
 #
 # Runs at START=10, before repeater (15) and network (20), so MACs/SSIDs/passwords
 # are applied before the wireless subsystem brings interfaces up.

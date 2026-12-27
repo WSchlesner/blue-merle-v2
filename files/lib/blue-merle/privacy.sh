@@ -173,6 +173,31 @@ CLEAR_REPEATER() {
     _clear_station_files
 }
 
+# ── Repeater MACs ─────────────────────────────────────────────────────────────
+# GL saves a MAC with each network and reuses it on every reconnect. "r,<mac>" is
+# a random one; any other value was chosen by the user and is kept. The network
+# in use also gets the new address in wireless.sta, unless its MAC is such a one.
+ROTATE_STA_MACS() {
+    local _i=0 _net _current _sta _pinned=""
+    _current=$(uci -q get wireless.sta.ssid)
+    _sta=$(MAC_GEN_CLIENT)
+    while _net="repeater.@network[$_i]"; uci -q get "$_net" >/dev/null; do
+        _i=$((_i + 1))
+        if [ -n "$_current" ] && [ "$(uci -q get "$_net.ssid")" = "$_current" ]; then
+            case "$(uci -q get "$_net.macaddr")" in
+                r,*|"") uci set "$_net.macaddr=r,$_sta" ;;
+                *)      _pinned=1 ;;
+            esac
+        else
+            case "$(uci -q get "$_net.macaddr")" in
+                r,*) uci set "$_net.macaddr=r,$(MAC_GEN_CLIENT)" ;;
+            esac
+        fi
+    done
+    uci -q commit repeater
+    [ -n "$_pinned" ] || uci set "wireless.sta.macaddr=$_sta"
+}
+
 # ── Records of SIMs that are no longer inserted ───────────────────────────────
 _CELL_DIR=/etc/config/cellular
 

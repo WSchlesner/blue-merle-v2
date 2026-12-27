@@ -697,16 +697,9 @@ RANDOMIZE_MACADDR() {
             uci set "wireless.${_iface}.macaddr=$(MAC_GEN_ROUTER "$_BM_ROUTER_OUI")"
     done
     SET_LAN_MAC "$(MAC_GEN_ROUTER "$_BM_ROUTER_OUI")"
-    # STA (repeater upstream): client-class OUI MAC; keep repeater config in sync.
-    # repeater.@network[0].macaddr uses GL-iNet's r, prefix format.
+    # STA (repeater upstream): client-class OUI MACs, one per saved network.
     # repeater.@main[0].macaddr is a device-management field — do not touch.
-    if uci get wireless.sta >/dev/null 2>&1; then
-        local _sta_mac
-        _sta_mac=$(MAC_GEN_CLIENT)
-        uci set "wireless.sta.macaddr=${_sta_mac}"
-        uci -q set "repeater.@network[0].macaddr=r,${_sta_mac}" 2>/dev/null
-        uci commit repeater 2>/dev/null
-    fi
+    uci get wireless.sta >/dev/null 2>&1 && ROTATE_STA_MACS
     uci commit wireless
 }
 

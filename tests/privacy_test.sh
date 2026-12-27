@@ -147,6 +147,42 @@ check "stuck Wi-Fi client warns and still clears" "1 0" \
     "$(grep -c 'still running' "$DIR/logged") $(($(wc -c < "$_WIFI_DIR/wpa_supplicant-wlan4.log")))"
 pidof() { return 1; }
 
+# ── repeater MACs: one per saved network
+MAC_GEN_CLIENT() { _n=$(cat "$DIR/macn"); echo $((_n + 1)) > "$DIR/macn"; echo "new$_n"; }
+net() {  # $1 = index, $2 = ssid, $3 = saved macaddr ("" for none)
+    uci set "repeater.@network[$1]=network"; uci set "repeater.@network[$1].ssid=$2"
+    uci -q delete "repeater.@network[$1].macaddr"
+    [ -z "$3" ] || uci set "repeater.@network[$1].macaddr=$3"
+}
+macs() {  # STA MAC, then each saved network's
+    printf '%s' "$(uci -q get wireless.sta.macaddr)"
+    for _n in 0 1 2; do printf ' %s' "$(uci -q get "repeater.@network[$_n].macaddr")"; done
+}
+rotate_macs() { echo 1 > "$DIR/macn"; uci set wireless.sta.macaddr=old; ROTATE_STA_MACS; }
+
+net 0 Shop r,old0; net 1 Home r,old1; net 2 Hotel r,old2
+uci set wireless.sta.ssid=Home; rotate_macs
+check "every saved network gets its own MAC" "new1 r,new2 r,new1 r,new3" "$(macs)"
+
+net 0 Shop c,mine0; net 1 Home r,old1; net 2 Hotel ""
+rotate_macs
+check "chosen and unset MACs kept" "new1 c,mine0 r,new1 " "$(macs)"
+
+net 1 Home c,mine1; net 2 Hotel r,old2
+rotate_macs
+check "fixed MAC on the network in use keeps the STA MAC" "old c,mine0 c,mine1 r,new2" "$(macs)"
+
+net 1 Home ""
+uci -q delete wireless.sta.ssid; rotate_macs
+check "not connected: random ones still change" "new1 c,mine0  r,new2" "$(macs)"
+
+uci set wireless.sta.ssid=Home; rotate_macs
+check "network in use without a saved MAC gets the STA MAC" "new1 c,mine0 r,new1 r,new2" "$(macs)"
+
+for _n in 0 1 2; do uci delete "repeater.@network[$_n]"; uci -q delete "repeater.@network[$_n].macaddr"; done
+rotate_macs
+check "no saved networks: STA MAC still changes" "new1   " "$(macs)"
+
 # ── inserted SIMs
 gl_modem() {
     case "$4:$6" in

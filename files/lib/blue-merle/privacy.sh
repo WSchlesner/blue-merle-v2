@@ -121,10 +121,27 @@ _repeater_wanted() {
     esac
 }
 
+# The station's config and debug log name every network it has joined.
+_WIFI_DIR=/data/vendor/wifi
+
+_clear_station_files() {
+    local _log
+    rm -f "$_WIFI_DIR"/wpa_supplicant-wlan*.conf
+    for _log in "$_WIFI_DIR"/wpa_supplicant-wlan*.log; do
+        [ -f "$_log" ] && : > "$_log"
+    done
+    return 0
+}
+
+# Deleting the config alone leaves the live link up, so GL is told to drop it.
+_disconnect_repeater() {
+    ubus -t 10 call repeater disconnect >/dev/null 2>&1 \
+        || _log warning "repeater: could not disconnect"
+}
+
 # GL keeps the joined network in both the repeater list and the Wi-Fi config.
-CLEAR_REPEATER() {
+_forget_repeater_config() {
     local _key
-    _debug "forgetting saved repeater networks"
     while uci -q delete "repeater.@network[0]"; do :; done
     uci commit repeater
     uci -q get wireless.sta >/dev/null || return 0
@@ -133,6 +150,13 @@ CLEAR_REPEATER() {
     done
     uci set wireless.sta.disabled=1
     uci commit wireless
+}
+
+CLEAR_REPEATER() {
+    _debug "forgetting saved repeater networks"
+    _disconnect_repeater
+    _forget_repeater_config
+    _clear_station_files
 }
 
 # ── Records of SIMs that are no longer inserted ───────────────────────────────

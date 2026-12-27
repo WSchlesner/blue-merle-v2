@@ -98,9 +98,24 @@ check "switching back to storage" "$_SYSLOG" "$(_syslog_file)"
 # ── repeater
 uci set "repeater.@network[0]=network"; uci set wireless.sta=wifi-iface
 uci set wireless.sta.ssid=Home; uci set wireless.sta.key=secret; uci set wireless.sta.bssid=aa
+_WIFI_DIR="$DIR/vendor"; mkdir "$_WIFI_DIR"
+for _f in wpa_supplicant-wlan3.conf wpa_supplicant-wlan4.conf wpa_supplicant-wlan4.log hostapd-wlan0.conf; do
+    echo 'ssid="Home"' > "$_WIFI_DIR/$_f"
+done
+ubus() { echo "$*" >> "$DIR/ubus"; }
 CLEAR_REPEATER
+check "live link dropped through GL" "-t 10 call repeater disconnect" "$(cat "$DIR/ubus")"
+check "station configs deleted, hotspot config kept" "hostapd-wlan0.conf wpa_supplicant-wlan4.log" \
+    "$(ls "$_WIFI_DIR" | tr '\n' ' ' | sed 's/ $//')"
+check "station log emptied" 0 "$(($(wc -c < "$_WIFI_DIR/wpa_supplicant-wlan4.log")))"
 check "saved network and station credentials removed" "absent absent absent absent 1" \
     "$(for k in 'repeater.@network[0]' wireless.sta.ssid wireless.sta.key wireless.sta.bssid; do uci get "$k" >/dev/null && echo present || echo absent; done | tr '\n' ' ')$(uci get wireless.sta.disabled)"
+
+uci set wireless.sta.ssid=Home; : > "$DIR/logged"; ubus() { return 4; }
+rm -f "$_WIFI_DIR"/*; CLEAR_REPEATER
+check "failed disconnect warns and still forgets" "1 absent" \
+    "$(grep -c 'could not disconnect' "$DIR/logged") $(uci get wireless.sta.ssid >/dev/null || echo absent)"
+check "no station files is fine" "" "$(ls "$_WIFI_DIR")"
 
 # ── inserted SIMs
 gl_modem() {

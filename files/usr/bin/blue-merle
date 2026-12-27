@@ -293,7 +293,7 @@ _run_check() {
     echo ""
     echo "Services:"
     local _svc
-    for _svc in blue-merle-volatile-macs blue-merle-radio-guard blue-merle-wireless blue-merle-sim-swap; do
+    for _svc in blue-merle-usb blue-merle-volatile-macs blue-merle-radio-guard blue-merle-wireless blue-merle-sim-swap; do
         if ls /etc/rc.d/S*"${_svc}" >/dev/null 2>&1; then
             _pass "${_svc} enabled"
         else
@@ -346,9 +346,11 @@ _rotate_wireless() {
     _opt_enabled randomize_hostname && RANDOMIZE_HOSTNAME
     _opt_enabled randomize_password && RANDOMIZE_PASSWORD
     _debug "wireless rotation: changing USB serial, IPv6 prefix; clearing Wi-Fi log"
+    ROTATE_USB_SERIAL
     ROTATE_SYSTEM_IDS
     CLEAR_AFTER_WIRELESS_ROTATION
     RELOAD_WIFI_AND_REPEATER "$(uci -q get wireless.sta.macaddr)"
+    APPLY_USB_SERIAL
     date '+%Y-%m-%d %H:%M (manual)' > /etc/blue-merle.last_wireless_rotate
     SCRUB_SYSLOG
     echo "blue-merle: wireless identity rotated."
@@ -640,6 +642,7 @@ case "$cmd" in
         fi
         SET_LAN_MAC "$(_get_factory lan_mac)"
         RESTORE_SYSTEM_IDS
+        APPLY_USB_SERIAL
         # Re-enable GL-iNet's BSSID randomization now that we've cleared our MACs.
         RESTORE_RANDOM_BSSID
         uci commit wireless

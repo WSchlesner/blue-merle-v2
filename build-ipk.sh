@@ -44,6 +44,7 @@ install -m 0644 "$REPO/files/lib/blue-merle/privacy.sh"           "$STAGING/lib/
 install -m 0644 "$REPO/files/lib/blue-merle/prune_records.lua"    "$STAGING/lib/blue-merle/prune_records.lua"
 install -m 0644 "$REPO/files/lib/blue-merle/syslog.sh"    "$STAGING/lib/blue-merle/syslog.sh"
 install -m 0644 "$REPO/files/lib/blue-merle/luhn.lua"             "$STAGING/lib/blue-merle/luhn.lua"
+install -m 0644 "$REPO/files/lib/blue-merle/usb.sh"               "$STAGING/lib/blue-merle/usb.sh"
 
 install -d "$STAGING/usr/bin"
 install -m 0755 "$REPO/files/usr/bin/blue-merle"                  "$STAGING/usr/bin/blue-merle"
@@ -53,6 +54,7 @@ install -d "$STAGING/usr/libexec"
 install -m 0755 "$REPO/files/usr/libexec/blue-merle"              "$STAGING/usr/libexec/blue-merle"
 
 install -d "$STAGING/etc/init.d"
+install -m 0755 "$REPO/files/etc/init.d/blue-merle-usb"           "$STAGING/etc/init.d/blue-merle-usb"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-wireless"      "$STAGING/etc/init.d/blue-merle-wireless"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-radio-guard"   "$STAGING/etc/init.d/blue-merle-radio-guard"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-sim-swap"      "$STAGING/etc/init.d/blue-merle-sim-swap"
@@ -171,6 +173,7 @@ done
 uci -q commit wireless
 
 /etc/init.d/blue-merle-volatile-macs enable
+/etc/init.d/blue-merle-usb enable
 /etc/init.d/blue-merle-wireless enable
 /etc/init.d/blue-merle-radio-guard enable
 /etc/init.d/blue-merle-sim-swap enable
@@ -205,6 +208,7 @@ cat > "$CONTROL_DIR/prerm" <<'PRERM'
 /etc/init.d/blue-merle-volatile-macs stop 2>/dev/null
 
 /etc/init.d/blue-merle-touch disable 2>/dev/null
+/etc/init.d/blue-merle-usb disable 2>/dev/null
 /etc/init.d/blue-merle-wireless disable 2>/dev/null
 /etc/init.d/blue-merle-radio-guard disable 2>/dev/null
 /etc/init.d/blue-merle-sim-swap disable 2>/dev/null

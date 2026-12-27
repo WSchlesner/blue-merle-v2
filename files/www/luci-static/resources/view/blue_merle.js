@@ -138,8 +138,8 @@ return view.extend({
             ]);
         }
 
-        // The USB serial and IPv6 prefix are applied at startup. The live USB
-        // serial shows whether a restart is still needed.
+        // The IPv6 prefix is applied at startup, the USB serial too unless the
+        // port was idle. The live USB serial shows whether a restart is needed.
         function restartValue(cur, fac) {
             var rotated = fac && fac !== '---' && cur !== fac;
             var waiting = st.usb_live && st.usb_serial && st.usb_live !== st.usb_serial;
@@ -541,7 +541,7 @@ return view.extend({
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate IMEIs' ]),
                     E('dd', { 'style': 'margin:0' }, [ '- writes new IMEIs using the selected mode and cycles modem RF for re-registration.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate Wireless/System' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '- immediately applies new MACs, SSIDs, hostname, and password per the checked options. A new USB serial and IPv6 prefix take effect after a restart.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '- immediately applies new MACs, SSIDs, hostname, and password per the checked options. A new USB serial applies at once if nothing is plugged into USB, otherwise after a restart. A new IPv6 prefix takes effect after a restart.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'SIM Swap' ]),
                     E('dd', { 'style': 'margin:0' }, [ '- writes throwaway IMEIs and powers the device off; swap SIM(s) while off, final IMEIs are written on next boot.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Restore Factory' ]),

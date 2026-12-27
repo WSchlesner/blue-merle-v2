@@ -43,10 +43,9 @@ _bm_commit() {
 _opt_on() { [ "$(uci -q get "blue-merle.options.$1")" = "1" ]; }
 
 . "${_BM_LIB}/syslog.sh"
+. "${_BM_LIB}/usb.sh"
 
 # ── Identifiers restored by "Restore Factory" ─────────────────────────────────
-_USB_SERIAL_FILE=/etc/adb_devid
-
 _rand_hex() {  # $1 = bytes
     od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'
 }
@@ -66,12 +65,6 @@ _save_factory_ids() {
     fi
 }
 
-# GL copies this file to the USB gadget at startup.
-_set_usb_serial() {
-    [ -n "$1" ] && [ -f "$_USB_SERIAL_FILE" ] || return 0
-    printf '%s\n' "$1" > "$_USB_SERIAL_FILE"
-}
-
 # The IPv6 local prefix; applied when the network starts.
 _set_ula() {
     [ -n "$1" ] && [ -n "$(uci -q get network.globals.ula_prefix)" ] || return 0
@@ -89,8 +82,6 @@ CLEAR_WIFI_LOG() {
 
 ROTATE_SYSTEM_IDS() {
     _save_factory_ids
-    _opt_enabled rotate_usb && [ -s "$_USB_SERIAL_FILE" ] \
-        && _set_usb_serial "$(_rand_hex 4)"
     _opt_enabled rotate_ipv6 \
         && _set_ula "$(_rand_hex 7 | sed 's/\(..\)\(....\)\(....\).*/fd\1:\2:\3::\/48/')"
     CLEAR_WIFI_LOG

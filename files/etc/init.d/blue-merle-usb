@@ -1,0 +1,15 @@
+#!/bin/sh /etc/rc.common
+# blue-merle v2 - a new USB serial at startup.
+#
+# START=03: GL's USB setup (usb.init, START=04) copies the serial to the port, so
+# it has to change before that for a computer to see the new one.
+
+. /lib/blue-merle/functions.sh
+
+START=03
+
+start() {
+    _quiet_if_no_logs
+    _opt_enabled randomize_on_boot || return 0
+    ROTATE_USB_SERIAL
+}

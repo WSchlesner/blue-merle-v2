@@ -62,13 +62,13 @@ _USB_SERIAL_FILE="$DIR/adb"; _WIFI_CMD_LOG="$DIR/wifi"; _BM_CONFIG="$DIR/cfg"
 echo a1b2c3d4 > "$_USB_SERIAL_FILE"; echo "mac history" > "$_WIFI_CMD_LOG"; : > "$_BM_CONFIG"
 uci set blue-merle.factory.slot1_imei=111111111111111
 uci set "network.globals.ula_prefix=fdaa:bbbb:cccc::/48"
-ROTATE_SYSTEM_IDS
+ROTATE_USB_SERIAL; ROTATE_SYSTEM_IDS
 _new=$(cat "$_USB_SERIAL_FILE"); _ula=$(uci get network.globals.ula_prefix)
 check "USB serial changed" yes "$([ "$_new" != a1b2c3d4 ] && echo "$_new" | grep -qxE '[0-9a-f]{8}' && echo yes)"
 check "IPv6 prefix changed" yes "$([ "$_ula" != fdaa:bbbb:cccc::/48 ] && echo "$_ula" | grep -qxE 'fd[0-9a-f]{2}:[0-9a-f]{4}:[0-9a-f]{4}::/48' && echo yes)"
 check "Wi-Fi driver log cleared" 0 "$(($(wc -c < "$_WIFI_CMD_LOG")))"
 check "config is root only" 600 "$(stat -c %a "$_BM_CONFIG")"
-ROTATE_SYSTEM_IDS
+ROTATE_USB_SERIAL; ROTATE_SYSTEM_IDS
 RESTORE_SYSTEM_IDS
 check "originals restored after two rotations" "a1b2c3d4 fdaa:bbbb:cccc::/48" \
     "$(cat "$_USB_SERIAL_FILE") $(uci get network.globals.ula_prefix)"
@@ -76,7 +76,7 @@ check "originals restored after two rotations" "a1b2c3d4 fdaa:bbbb:cccc::/48" \
 # ── rotate options
 _before="$(cat "$_USB_SERIAL_FILE") $(uci get network.globals.ula_prefix)"
 uci set blue-merle.options.rotate_usb=0; uci set blue-merle.options.rotate_ipv6=0
-ROTATE_SYSTEM_IDS
+ROTATE_USB_SERIAL; ROTATE_SYSTEM_IDS
 check "unticked USB serial and IPv6 prefix kept" "$_before" \
     "$(cat "$_USB_SERIAL_FILE") $(uci get network.globals.ula_prefix)"
 

@@ -49,6 +49,7 @@ define Package/blue-merle-v2/install
 	$(INSTALL_DATA) ./files/lib/blue-merle/prune_records.lua   $(1)/lib/blue-merle/prune_records.lua
 	$(INSTALL_DATA) ./files/lib/blue-merle/syslog.sh           $(1)/lib/blue-merle/syslog.sh
 	$(INSTALL_DATA) ./files/lib/blue-merle/luhn.lua            $(1)/lib/blue-merle/luhn.lua
+	$(INSTALL_DATA) ./files/lib/blue-merle/usb.sh              $(1)/lib/blue-merle/usb.sh
 
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) ./files/usr/bin/blue-merle                  $(1)/usr/bin/blue-merle
@@ -58,6 +59,7 @@ define Package/blue-merle-v2/install
 	$(INSTALL_BIN) ./files/usr/libexec/blue-merle              $(1)/usr/libexec/blue-merle
 
 	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-usb           $(1)/etc/init.d/blue-merle-usb
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-wireless      $(1)/etc/init.d/blue-merle-wireless
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-radio-guard   $(1)/etc/init.d/blue-merle-radio-guard
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-sim-swap      $(1)/etc/init.d/blue-merle-sim-swap
@@ -171,6 +173,7 @@ uci -q commit wireless
 
 # Enable all blue-merle init.d services.
 /etc/init.d/blue-merle-volatile-macs enable
+/etc/init.d/blue-merle-usb enable
 /etc/init.d/blue-merle-wireless enable
 /etc/init.d/blue-merle-radio-guard enable
 /etc/init.d/blue-merle-sim-swap enable
@@ -207,6 +210,7 @@ define Package/blue-merle-v2/prerm
 /etc/init.d/blue-merle-volatile-macs stop 2>/dev/null
 
 /etc/init.d/blue-merle-touch disable 2>/dev/null
+/etc/init.d/blue-merle-usb disable 2>/dev/null
 /etc/init.d/blue-merle-wireless disable 2>/dev/null
 /etc/init.d/blue-merle-radio-guard disable 2>/dev/null
 /etc/init.d/blue-merle-sim-swap disable 2>/dev/null

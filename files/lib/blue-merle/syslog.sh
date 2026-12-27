@@ -49,11 +49,18 @@ RESTORE_LOG_SETTINGS() {
     _set_log_target "${_file:-$_SYSLOG_FLASH}" "${_size:-262144}"
 }
 
+# A log left in RAM is no longer written to or cleared once it is on flash.
+_drop_ram_log() {
+    [ "$(_syslog_file)" != "$_SYSLOG_RAM" ] || return 0
+    rm -f "$_SYSLOG_RAM" "$_SYSLOG_RAM.old"
+}
+
 # Safe to run repeatedly. The copy on flash is deleted only once the log has
 # moved.
 APPLY_SYSLOG_MODE() {
     if [ "$(_syslog_mode)" = storage ]; then
         RESTORE_LOG_SETTINGS
+        _drop_ram_log
         return 0
     fi
     _save_log_settings

@@ -92,9 +92,14 @@ check "log in RAM emptied" 0 "$(($(wc -c < "$_SYSLOG_RAM")))"
 APPLY_SYSLOG_MODE; RESTORE_LOG_SETTINGS
 check "GL's settings put back" "$_SYSLOG 262144" "$(_syslog_file) $(uci get 'system.@system[0].log_size')"
 uci set blue-merle.options.syslog_store=storage
+uci set "system.@system[0].log_file=$_SYSLOG_RAM"
+echo 'imsi 001010000000001' > "$_SYSLOG_RAM"; _drop_ram_log
+check "RAM copy kept while still in use" 1 "$(($(wc -l < "$_SYSLOG_RAM")))"
+echo older > "$_SYSLOG_RAM.old"
 echo 'keep imsi 001010000000001' > "$_SYSLOG"
 APPLY_SYSLOG_MODE; CLEAR_SYSLOG
 check "log on flash blanked, history kept" "keep imsi 000000000000000" "$(cat "$_SYSLOG")"
+check "RAM copy deleted once the log is on flash" "" "$(ls "$DIR" | grep '^ram_log')"
 uci set blue-merle.options.syslog_store=memory; APPLY_SYSLOG_MODE
 uci set blue-merle.options.syslog_store=storage; APPLY_SYSLOG_MODE
 check "switching back to storage" "$_SYSLOG" "$(_syslog_file)"

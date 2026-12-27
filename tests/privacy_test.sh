@@ -183,6 +183,32 @@ for _n in 0 1 2; do uci delete "repeater.@network[$_n]"; uci -q delete "repeater
 rotate_macs
 check "no saved networks: STA MAC still changes" "new1   " "$(macs)"
 
+# ── applying a changed repeater MAC
+_REPEATER_SERVICE=service; _up=1
+service() {
+    echo "$1" >> "$DIR/order"
+    case "$1" in stop) _up=0 ;; start) _up=1 ;; esac
+}
+ubus() { [ "$_up" = 1 ] && echo repeater; return 0; }
+WIFI_RELOAD() {
+    echo "reload station_off=$(uci -q get wireless.sta.disabled)" >> "$DIR/order"
+    uci set wireless.sta.macaddr=regenerated
+}
+reload() {  # $1 = MAC to keep
+    : > "$DIR/order"; uci set wireless.sta.disabled=0
+    RELOAD_WIFI_AND_REPEATER "$1"
+    echo "$(tr '\n' ',' < "$DIR/order") $(uci get wireless.sta.macaddr)"
+}
+uci set wireless.sta=wifi-iface
+check "service stopped around the reload, station off, MAC kept" \
+    "stop,reload station_off=1,start, newmac" "$(reload newmac)"
+_up=0
+check "no repeater service: reload only" "reload station_off=0, newmac" "$(reload newmac)"
+_up=1; ubus() { echo repeater; }; : > "$DIR/logged"
+check "service that will not stop is still restarted" \
+    "stop,reload station_off=1,start, newmac" "$(reload newmac)"
+check "no direct address change on the station" 0 "$(grep -c 'address "\$_' files/usr/bin/blue-merle)"
+
 # ── inserted SIMs
 gl_modem() {
     case "$4:$6" in

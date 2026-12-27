@@ -341,7 +341,6 @@ _run_check() {
 # Rotate wireless identity immediately, respecting per-feature option flags.
 # Calls WIFI_RELOAD so changes take effect without a reboot.
 _rotate_wireless() {
-    local _new_sta_mac _sta_iface
     _opt_enabled randomize_mac      && RANDOMIZE_MACADDR
     _opt_enabled randomize_ssid     && RANDOMIZE_SSID
     _opt_enabled randomize_hostname && RANDOMIZE_HOSTNAME
@@ -349,20 +348,7 @@ _rotate_wireless() {
     _debug "wireless rotation: changing USB serial, IPv6 prefix; clearing Wi-Fi log"
     ROTATE_SYSTEM_IDS
     CLEAR_AFTER_WIRELESS_ROTATION
-    # Snapshot the new STA MAC before wifi reload clobbers wireless.sta.macaddr.
-    _new_sta_mac=$(uci -q get wireless.sta.macaddr 2>/dev/null)
-    WIFI_RELOAD
-    # wifi reload regenerates wireless.sta.macaddr — re-apply and push to live iface.
-    if [ -n "$_new_sta_mac" ] && uci get wireless.sta >/dev/null 2>&1; then
-        uci set "wireless.sta.macaddr=${_new_sta_mac}"
-        uci commit wireless
-        _sta_iface=$(uci -q get wireless.sta.ifname 2>/dev/null)
-        if [ -n "$_sta_iface" ]; then
-            ip link set "$_sta_iface" down 2>/dev/null
-            ip link set "$_sta_iface" address "$_new_sta_mac" 2>/dev/null
-            ip link set "$_sta_iface" up 2>/dev/null
-        fi
-    fi
+    RELOAD_WIFI_AND_REPEATER "$(uci -q get wireless.sta.macaddr)"
     date '+%Y-%m-%d %H:%M (manual)' > /etc/blue-merle.last_wireless_rotate
     SCRUB_SYSLOG
     echo "blue-merle: wireless identity rotated."
@@ -719,20 +705,7 @@ case "$cmd" in
 
         _reg_ok=1
         MODEM_RESET_FOR_PRIVACY || _reg_ok=0
-        WIFI_RELOAD
-
-        # wifi reload regenerates wireless.sta.macaddr when random_bssid=1.
-        # Re-apply the factory STA MAC and push it to the live interface.
-        if [ -n "$_sta_mac" ] && uci get wireless.sta >/dev/null 2>&1; then
-            uci set "wireless.sta.macaddr=${_sta_mac}"
-            uci commit wireless
-            _sta_iface=$(uci -q get wireless.sta.ifname 2>/dev/null)
-            if [ -n "$_sta_iface" ]; then
-                ip link set "$_sta_iface" down 2>/dev/null
-                ip link set "$_sta_iface" address "$_sta_mac" 2>/dev/null
-                ip link set "$_sta_iface" up 2>/dev/null
-            fi
-        fi
+        RELOAD_WIFI_AND_REPEATER "$_sta_mac"
 
         if [ "$_keep_options" = "0" ]; then
             CLEAR_WIFI_LOG

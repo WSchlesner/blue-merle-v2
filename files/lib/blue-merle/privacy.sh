@@ -198,6 +198,43 @@ ROTATE_STA_MACS() {
     [ -n "$_pinned" ] || uci set "wireless.sta.macaddr=$_sta"
 }
 
+# ── Applying a changed repeater MAC ───────────────────────────────────────────
+_REPEATER_SERVICE=/etc/init.d/repeater
+
+_repeater_running() { ubus list 2>/dev/null | grep -qx repeater; }
+
+# GL's service keeps its own copy of the saved networks, so it is stopped while
+# they change. The station stays off until the service starts, as at startup:
+# never set its address directly, because two interfaces cannot share a MAC and
+# GL's then falls back to the chip's built-in address.
+_stop_repeater() {
+    local _tries=0
+    "$_REPEATER_SERVICE" stop >/dev/null 2>&1
+    while _repeater_running && [ "$_tries" -lt 10 ]; do
+        sleep 1
+        _tries=$((_tries + 1))
+    done
+    uci -q get wireless.sta >/dev/null && uci set wireless.sta.disabled=1
+    return 0
+}
+
+# $1 = the STA MAC to keep; the reload may regenerate it.
+RELOAD_WIFI_AND_REPEATER() {
+    local _running=""
+    if _repeater_running; then
+        _running=1
+        _stop_repeater
+    fi
+    WIFI_RELOAD
+    if [ -n "$1" ] && uci -q get wireless.sta >/dev/null; then
+        uci set "wireless.sta.macaddr=$1"
+        uci commit wireless
+    fi
+    [ -n "$_running" ] || return 0
+    "$_REPEATER_SERVICE" start >/dev/null 2>&1 \
+        || _log warning "repeater: could not start it again"
+}
+
 # ── Records of SIMs that are no longer inserted ───────────────────────────────
 _CELL_DIR=/etc/config/cellular
 

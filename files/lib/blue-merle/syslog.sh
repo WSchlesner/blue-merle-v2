@@ -70,14 +70,16 @@ APPLY_SYSLOG_MODE() {
 }
 
 # ── What is cleared ───────────────────────────────────────────────────────────
-# Blank MACs and every run of 15+ digits (IMEI, IMSI, ICCID, EID). Streams
-# through a RAM file and writes back into the same file, which the log writer
-# keeps open for appending.
+# Blank MACs and every run of 15+ digits (IMEI, IMSI, ICCID, EID), and drop the
+# repeater's lines, which name the networks joined. Streams through a RAM file
+# and writes back into the same file, which the log writer keeps open for
+# appending.
 _scrub_log_file() {
     local _tmp
     [ -f "$1" ] || return 0
     _tmp=$(mktemp) || return 0
-    sed -E -e 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/00:00:00:00:00:00/g' \
+    sed -E -e '/ gl-repeater\[[0-9]+\]: /d' \
+           -e 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/00:00:00:00:00:00/g' \
            -e 's/[0-9]{15,}/000000000000000/g' "$1" > "$_tmp" \
         && cat "$_tmp" > "$1"
     rm -f "$_tmp"

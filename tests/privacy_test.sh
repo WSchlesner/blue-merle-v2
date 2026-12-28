@@ -57,6 +57,11 @@ echo 'imsi 001010000000001' > "$_SYSLOG.old"
 SCRUB_SYSLOG
 check "renamed old log cleaned too" "imsi 000000000000000" "$(cat "$_SYSLOG.old")"
 
+_at='Sun Dec 27 18:19:35 2026 daemon.info'
+printf '%s gl-repeater[11268]: (repeater.lua:339) check for  Home wlan4\n%s kernel: eusb2-repeater status:OK\n%s procd: service name: repeater::instance1\n' "$_at" "$_at" "$_at" > "$_SYSLOG"
+SCRUB_SYSLOG
+check "lines naming saved networks removed" "0 2" "$(($(grep -c Home "$_SYSLOG"))) $(($(wc -l < "$_SYSLOG")))"
+
 # ── factory IDs
 _USB_SERIAL_FILE="$DIR/adb"; _WIFI_CMD_LOG="$DIR/wifi"; _BM_CONFIG="$DIR/cfg"
 echo a1b2c3d4 > "$_USB_SERIAL_FILE"; echo "mac history" > "$_WIFI_CMD_LOG"; : > "$_BM_CONFIG"

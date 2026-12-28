@@ -57,6 +57,20 @@ return view.extend({
             noticeEl.style.display = '';
         }
 
+        // The Mudi restarts its local network during some of these operations, and
+        // a reload sent over a dead connection hangs. Reload once it answers.
+        function reloadWhenReachable() {
+            var probe = function() {
+                var abort = new AbortController();
+                var timer = setTimeout(function() { abort.abort(); }, 3000);
+                fetch(window.location.href, { cache: 'no-store', signal: abort.signal })
+                    .then(function() { clearTimeout(timer); window.location.reload(); })
+                    .catch(function() { clearTimeout(timer); setTimeout(probe, 2000); });
+            };
+            noticeEl.textContent = 'Waiting for the Mudi to answer…';
+            probe();
+        }
+
         function startCountdown(prefix, seconds) {
             if (countdownTimer) clearInterval(countdownTimer);
             noticeEl.className = 'alert-message warning';
@@ -71,7 +85,7 @@ return view.extend({
                 if (remaining <= 0) {
                     clearInterval(countdownTimer);
                     countdownTimer = null;
-                    window.location.reload();
+                    reloadWhenReachable();
                 } else { tick(); }
             }, 1000);
         }
@@ -138,11 +152,11 @@ return view.extend({
             ]);
         }
 
-        // The IPv6 prefix is applied at startup, the USB serial too unless the
-        // port was idle. The live USB serial shows whether a restart is needed.
-        function restartValue(cur, fac) {
+        // A USB serial changed while something was plugged in applies at the next
+        // restart. The IPv6 prefix applies with the network reload, so it never waits.
+        var usbWaiting = st.usb_live && st.usb_serial && st.usb_live !== st.usb_serial;
+        function systemValue(cur, fac, waiting) {
             var rotated = fac && fac !== '---' && cur !== fac;
-            var waiting = st.usb_live && st.usb_serial && st.usb_live !== st.usb_serial;
             return E('span', { 'style': rotated ? 'color:#1a7f3c;font-weight:bold' : '' }, [
                 cur || '-',
                 waiting ? E('div', { 'style': 'font-size:.82em;font-weight:normal;color:var(--text-color-medium)' }, [ 'Takes effect after a restart' ]) : ''
@@ -442,8 +456,8 @@ return view.extend({
                         row('6 GHz Guest BSSID', st.mac_guest6g, st.factory_mac_guest6g),
                         row('LAN MAC', st.mac_lan, st.factory_mac_lan),
                         row('Hostname', st.hostname, st.factory_host),
-                        row('USB Serial', restartValue(st.usb_serial, st.factory_usb), st.factory_usb),
-                        row('IPv6 Local Prefix', restartValue(st.ula, st.factory_ula), st.factory_ula),
+                        row('USB Serial', systemValue(st.usb_serial, st.factory_usb, usbWaiting), st.factory_usb),
+                        row('IPv6 Local Prefix', systemValue(st.ula, st.factory_ula, false), st.factory_ula),
                         passwordRow('Main WiFi Password', st.wifi2g_key, st.factory_wifi2g_key),
                         passwordRow('Guest WiFi Password', st.guest2g_key, st.factory_guest2g_key)
                     ])
@@ -541,7 +555,7 @@ return view.extend({
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate IMEIs' ]),
                     E('dd', { 'style': 'margin:0' }, [ '- writes new IMEIs using the selected mode and cycles modem RF for re-registration.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate Wireless/System' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '- immediately applies new MACs, SSIDs, hostname, and password per the checked options. A new USB serial applies at once if nothing is plugged into USB, otherwise after a restart. A new IPv6 prefix takes effect after a restart.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '- immediately applies new MACs, SSIDs, hostname, and password per the checked options. A new USB serial applies at once if nothing is plugged into USB, otherwise after a restart. A new IPv6 prefix applies at once.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'SIM Swap' ]),
                     E('dd', { 'style': 'margin:0' }, [ '- writes throwaway IMEIs and powers the device off; swap SIM(s) while off, final IMEIs are written on next boot.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Restore Factory' ]),

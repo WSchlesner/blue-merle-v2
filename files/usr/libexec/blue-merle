@@ -186,6 +186,7 @@ case "$1" in
                     *[!0-9]*|'') printf '{"error":"IMEI must be 15 digits"}\n'; exit 1 ;;
                 esac
                 [ ${#_val} -eq 15 ] || { printf '{"error":"IMEI must be 15 digits"}\n'; exit 1; }
+                _imei_valid "$_val" || { printf '{"error":"IMEI check digit is wrong"}\n'; exit 1; }
                 ;;
             register_timeout)
                 case "$_val" in

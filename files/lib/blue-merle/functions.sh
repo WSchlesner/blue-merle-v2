@@ -331,6 +331,28 @@ GEN_IMEI_PAIR() {
     [ -n "$_IMEI1" ] && [ -n "$_IMEI2" ]
 }
 
+# True for 15 digits with a correct check digit.
+_imei_valid() {
+    case "$1" in ''|*[!0-9]*) return 1 ;; esac
+    [ ${#1} -eq 15 ] && lua "${_BM_LIB}/luhn.lua" valid "$1"
+}
+
+# The saved static IMEI for slot $1, or a random one if it cannot be used.
+_static_imei() {
+    local imei
+    imei=$(uci -q get "blue-merle.options.static_imei_slot$1" 2>/dev/null)
+    if _imei_valid "$imei"; then
+        printf '%s\n' "$imei"
+        return 0
+    fi
+    if [ -z "$imei" ]; then
+        echo "blue-merle: slot $1 static IMEI not configured - using random IMEI" >&2
+    else
+        echo "blue-merle: slot $1 static IMEI invalid - using random IMEI" >&2
+    fi
+    GENERATE_IMEI
+}
+
 # Generate an IMEI for a given slot using the specified mode.
 # Falls back to random if deterministic/static fails (no IMSI or no static value set).
 # $1 = slot (1 or 2), $2 = mode (random|deterministic|static)
@@ -350,30 +372,7 @@ _gen_imei() {
             lua /lib/blue-merle/imei_generate.lua deterministic "$imsi"
         fi
     elif [ "$mode" = "static" ]; then
-        local static_imei
-        if [ "$slot" = "1" ]; then
-            static_imei=$(uci -q get blue-merle.options.static_imei_slot1 2>/dev/null)
-        else
-            static_imei=$(uci -q get blue-merle.options.static_imei_slot2 2>/dev/null)
-        fi
-        case "$static_imei" in
-            '')
-                echo "blue-merle: slot ${slot} static IMEI not configured - using random IMEI" >&2
-                GENERATE_IMEI
-                ;;
-            *[!0-9]*)
-                echo "blue-merle: slot ${slot} static IMEI invalid - using random IMEI" >&2
-                GENERATE_IMEI
-                ;;
-            *)
-                if [ ${#static_imei} -eq 15 ]; then
-                    printf '%s\n' "$static_imei"
-                else
-                    echo "blue-merle: slot ${slot} static IMEI is not 15 digits - using random IMEI" >&2
-                    GENERATE_IMEI
-                fi
-                ;;
-        esac
+        _static_imei "$slot"
     else
         GENERATE_IMEI
     fi

@@ -46,8 +46,13 @@ function M.random_imei()
     return M.make_imei(body)
 end
 
--- Standalone CLI: lua luhn.lua <10-digit-seed>  →  prints 15-digit IMEI
+-- Standalone CLI:
+--   lua luhn.lua valid <imei>     →  exit 0 if the check digit is right
+--   lua luhn.lua <10-digit-seed>  →  prints a 15-digit IMEI
 if arg and arg[0] and arg[0]:match("luhn%.lua$") then
+    if arg[1] == "valid" then
+        os.exit(M.is_valid(arg[2] or "") and 0 or 1)
+    end
     math.randomseed(tonumber(arg[1]) or os.time())
     print(M.random_imei())
 end

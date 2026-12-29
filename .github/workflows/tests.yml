@@ -1,0 +1,21 @@
+# Syntax checks, unit tests and the fake-router run (tests/ci.sh). Both build
+# workflows call this first, and build or release only if it passes.
+name: Tests
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Run tests/ci.sh in Alpine
+        run: docker run --rm -v "$PWD:/r:ro" alpine:3.20 sh /r/tests/ci.sh

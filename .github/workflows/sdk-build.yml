@@ -32,8 +32,12 @@ env:
   SDK_SHA256: a7c09ce14e4bbe71f7f7eabb79a382f89cb808364b4d436c3d604497147bdb1b
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   sdk-build:
     name: Build IPK (OpenWrt SDK)
+    needs: tests
     runs-on: ubuntu-latest
 
     permissions:

@@ -513,7 +513,7 @@ Output: `bin/packages/aarch64_cortex-a53/base/blue-merle-v2_1.1.0-1_aarch64_cort
 
 ### 3. GitHub Actions - both build paths, automatically
 
-Two workflows run on every push, PR, and release tag:
+Two build workflows run on every PR, push to `main`, and release tag. Each first runs the [tests](#tests) ([`tests.yml`](.github/workflows/tests.yml)) and builds only if they pass:
 
 | Workflow | What it does | Output |
 |---|---|---|
@@ -555,13 +555,13 @@ unstripped binary.
 
 ### Tests
 
-The tests need no router. They run in an Alpine container, which matches the router's shell closely:
+The tests need no router. They run in a throwaway Alpine container, whose shell closely matches the router's:
 
 ```sh
-docker run --rm -v "$PWD:/r:ro" alpine:3.20 sh -c '
-  apk add -q lua5.1 lua5.1-cjson lua5.1-bitop && ln -sf /usr/bin/lua5.1 /usr/bin/lua
-  cd /r && for t in tests/*_test.sh; do echo "== $t"; sh "$t" || echo FAILED; done'
+docker run --rm -v "$PWD:/r:ro" alpine:3.20 sh /r/tests/ci.sh
 ```
+
+This checks the syntax of the shell, Lua, JSON and JavaScript files, runs the unit tests (`tests/*_test.sh`), then runs the real scripts end to end against a fake router and modem (`tests/e2e/`). GitHub runs the same command before every build. The tests cannot show how real firmware or a real modem behaves, so test each new firmware update on a device.
 
 ### Development deploy
 
@@ -632,7 +632,7 @@ blue-merle-v2/
 ├── screens/
 │   ├── generate.py              RGB565 frame generator (dev-side, Python+Pillow)
 │   └── previews/                PNG previews of the frames (embedded above)
-├── tests/                       host tests (no router needed)
+├── tests/                       ci.sh, unit tests and the fake-router run (no router needed)
 ├── docs/RELEASING.md            how to cut a release
 ├── assets/                      README screenshots and videos
 └── files/                       package payload (mirrors the device filesystem)

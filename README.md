@@ -611,11 +611,10 @@ Blue Merle does not change these:
 
 ## Project Status
 
-1.1.0 was tested on a GL-E5800NA with firmware 4.10.4 and live SIMs: IMEI rotation and re-registration, airplane mode, SIM swap, Restore Factory, upgrade from 1.0.0, wireless/system rotation by hand and at startup, saved repeater networks, the USB serial with and without a computer connected, the log settings and the touchscreen trigger.
+1.1.0 was tested on a GL-E5800NA with firmware 4.10.4 and live SIMs: IMEI rotation in all three modes and re-registration, airplane mode, SIM swap, Restore Factory, upgrade from 1.0.0, wireless/system rotation by hand and at startup, saved repeater networks, the USB serial with and without a computer connected, the log settings and the touchscreen trigger.
 
 **Not yet tested:**
 
-- [ ] Deterministic and static IMEI modes end to end
 - [ ] SIM swap to a different physical SIM
 - [ ] Firmware 4.8.x and the EU model
 

@@ -195,8 +195,6 @@ If a firmware update already removed Blue Merle, there is nothing to prepare: ju
 
 ![Blue Merle LuCI admin page](assets/screenshots/luci-admin-page.png)
 
-(The screenshot is from 1.0.0; later versions add the sections below.)
-
 | Section | Contents |
 |---|---|
 | **IMEI** | Current vs. factory IMEI per slot, IMSI, and live network state (registration / operator / signal - loaded asynchronously). Rotated values are highlighted green. |

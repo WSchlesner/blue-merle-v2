@@ -51,10 +51,10 @@ module.exports = {
             body.push(h('p', { style: { color: '#d9534f' } }, 'Last error: ' + this.status.last_error));
         }
         if (this.status) {
-            body.push(h('table', { style: { width: '100%', borderCollapse: 'collapse' } },
+            body.push(h('table', { style: { width: '100%', borderCollapse: 'collapse', color: 'var(--text-regular)' } },
                 this.rows().map(function (row) {
                     return h('tr', [
-                        h('td', { style: { padding: '8px 0', width: '45%', opacity: '0.7' } }, row[0]),
+                        h('td', { style: { padding: '8px 0', width: '45%', color: 'var(--text-weak)' } }, row[0]),
                         h('td', { style: { padding: '8px 0', fontFamily: 'monospace' } }, row[1] || '-')
                     ]);
                 })));
@@ -65,7 +65,7 @@ module.exports = {
                 on: { click: this.load }
             }, this.loading ? 'Loading...' : 'Refresh')
         ]));
-        return h('div', [
+        return h('div', { style: { padding: '20px 0' } }, [
             h('gl-card', { attrs: { title: 'Blue Merle' } }, [h('div', { staticClass: 'card-main' }, body)])
         ]);
     }

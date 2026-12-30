@@ -4,7 +4,6 @@
 local cjson = require("cjson")
 
 local BACKEND = "/usr/libexec/blue-merle"
-local TIMEOUT_MS = 20000
 
 -- Only these leave the router: the backend also reports Wi-Fi keys and the
 -- factory identity, which this page does not show.
@@ -13,13 +12,13 @@ local FIELDS = {
     "swap_pending", "last_imei_rotate", "last_wireless_rotate", "last_error",
 }
 
+-- io.popen, as GL's own scripts use: its web server has no require("ngx.pipe").
 local function backend_status()
-    local proc, err = require("ngx.pipe").spawn({ BACKEND, "status" })
-    if not proc then return nil, err end
-    proc:set_timeouts(nil, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS)
-    local out, read_err = proc:stdout_read_all()
-    if not out then return nil, read_err end
-    local ok, status = pcall(cjson.decode, out)
+    local pipe = io.popen(BACKEND .. " status 2>/dev/null")
+    if not pipe then return nil, "could not start it" end
+    local out = pipe:read("*a")
+    pipe:close()
+    local ok, status = pcall(cjson.decode, out or "")
     if not ok or type(status) ~= "table" then return nil, "unreadable status" end
     return status
 end

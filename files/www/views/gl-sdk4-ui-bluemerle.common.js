@@ -59,13 +59,14 @@ module.exports = {
                     ]);
                 })));
         }
-        body.push(h('button', {
-            class: 'el-button el-button--primary el-button--small',
-            style: { marginTop: '16px' },
-            attrs: { type: 'button', disabled: this.loading },
-            on: { click: this.load }
-        }, this.loading ? 'Loading...' : 'Refresh'));
-        return h('div', { class: 'gl-card', style: { padding: '20px', maxWidth: '720px' } },
-            [h('h3', { style: { marginTop: '0' } }, 'Blue Merle')].concat(body));
+        body.push(h('div', { staticClass: 'btns', style: { marginTop: '16px' } }, [
+            h('gl-button', {
+                attrs: { type: 'primary', disabled: this.loading },
+                on: { click: this.load }
+            }, this.loading ? 'Loading...' : 'Refresh')
+        ]));
+        return h('div', [
+            h('gl-card', { attrs: { title: 'Blue Merle' } }, [h('div', { staticClass: 'card-main' }, body)])
+        ]);
     }
 };

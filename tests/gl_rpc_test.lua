@@ -1,15 +1,11 @@
 -- The GL web interface may only receive the fields its page shows.
 local cjson = require("cjson")
 
-local reply
-package.loaded["ngx.pipe"] = {
-    spawn = function()
-        return {
-            set_timeouts = function() end,
-            stdout_read_all = function() return reply end,
-        }
-    end,
-}
+local reply, command
+io.popen = function(cmd)
+    command = cmd
+    return { read = function() return reply end, close = function() end }
+end
 
 local api = dofile("files/usr/lib/oui-httpd/rpc/bluemerle")
 local fails = 0
@@ -24,6 +20,7 @@ reply = cjson.encode({
     factory_wifi2g_key = "secret",
 })
 local status = api.get_status()
+check("only the status command is run", command == "/usr/libexec/blue-merle status 2>/dev/null")
 check("shown fields are passed on", status.version == "1.1.0" and status.ssid == "HOME-0001")
 check("Wi-Fi keys stay on the router",
     status.wifi2g_key == nil and status.guest2g_key == nil and status.factory_wifi2g_key == nil)

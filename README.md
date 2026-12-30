@@ -15,7 +15,6 @@ A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle
      MEDIA STILL TO CAPTURE - drop files into assets/ with these exact names,
      then delete each placeholder comment where the file is referenced below:
 
-       assets/videos/touchscreen-trigger.gif       - 2 s clock long-press triggering a SIM swap (GIF embeds inline on GitHub)
        assets/videos/sim-swap-flow.mp4             - optional: full two-stage SIM-swap walkthrough (link, not embedded)
      ────────────────────────────────────────────────────────────────────── -->
 
@@ -258,6 +257,12 @@ Hold the **clock in the top-left corner** of the home screen for **2 seconds** t
 
 The trigger also works while the Mudi is locked, so anyone holding it can start a SIM swap without your PIN. If that matters to you, switch **Touchscreen Trigger** off.
 
+| From the home screen | From the lock screen |
+|:---:|:---:|
+| <img src="assets/videos/touchscreen-trigger-unlocked.gif" width="240" alt="Holding the clock on the home screen, then tapping to cancel"> | <img src="assets/videos/touchscreen-trigger-locked.gif" width="240" alt="Holding the clock on the lock screen, then tapping to cancel"> |
+
+*Both clips show a tap cancelling the SIM swap. The wait on the Cancelled screen is shortened.*
+
 The `blue-merle-touch` daemon (a small statically linked C binary, source in `src/`) reads `/dev/input/event0` without grabbing it, so the stock `gl_screen` UI keeps working normally. Guards against accidental triggers:
 
 - 2-second hold required - quick taps are logged and ignored
@@ -273,9 +278,6 @@ uci set blue-merle.options.touch_enabled=0 && uci commit blue-merle
 ```
 
 To turn it back on, set `1`, then `enable` and `start` the service.
-
-<!-- PLACEHOLDER: assets/videos/touchscreen-trigger.gif - short GIF of the 2 s clock long-press
-     and the SIM Swap splash appearing. GIFs embed inline on GitHub; an .mp4 can be linked too. -->
 
 ### Health check
 

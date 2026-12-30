@@ -513,7 +513,7 @@ Output: `bin/packages/aarch64_cortex-a53/base/blue-merle-v2_1.1.0-1_aarch64_cort
 
 ### 3. GitHub Actions - both build paths, automatically
 
-Two build workflows run on every PR, push to `main`, and release tag. Each first runs the [tests](#tests) ([`tests.yml`](.github/workflows/tests.yml)) and builds only if they pass:
+Two build workflows run on every PR, push to `main`, and release tag. Each first runs the [tests](#tests) and the [touch daemon check](#verifying-the-touch-daemon) ([`tests.yml`](.github/workflows/tests.yml)), and builds only if they pass:
 
 | Workflow | What it does | Output |
 |---|---|---|
@@ -549,9 +549,33 @@ docker run --rm --platform linux/arm64 \
          gcc -O2 -s -static -o /out/blue-merle-touch /src/blue-merle-touch.c'
 ```
 
-Commit the resulting binary so path 1 and CI can bundle it. The `-s` flag
-strips debug symbols at link time - `build-ipk.sh` refuses to package an
-unstripped binary.
+Commit the resulting binary so path 1 and CI can bundle it, and put its new
+SHA-256 in the section below. The `-s` flag strips debug symbols at link time -
+`build-ipk.sh` refuses to package an unstripped binary.
+
+### Verifying the touch daemon
+
+`blue-merle-touch` is the only compiled program in this repository; everything else is script you can read as it is. You do not have to trust the committed binary: you can check that it is built from [`src/blue-merle-touch.c`](src/blue-merle-touch.c). With ARM emulation registered (above), run this from the repository root:
+
+```sh
+docker run --rm --platform linux/arm64 -v "$PWD:/r:ro" alpine:3.20 sh /r/tests/verify_touch.sh
+```
+
+It rebuilds the program and compares the two byte for byte. Expected SHA-256:
+
+```
+31cc816703750d8933f18dea4f6df0e3e6e5a9c5fd2174504254673db973a95d  files/usr/bin/blue-merle-touch
+```
+
+GitHub runs the same check before every build, so a program that does not match the source cannot be built or released.
+
+To check the copy inside a downloaded `Script` package:
+
+```sh
+tar -xzOf blue-merle-v2_<version>-Script-Release.ipk ./data.tar.gz | tar -xzO ./usr/bin/blue-merle-touch | sha256sum
+```
+
+The `SDK` package does not use the committed binary: it compiles the source with the OpenWrt toolchain, so its program has a different hash. Choose it if you would rather not run the committed one, or [build it yourself](#2-openwrt-sdk---makefile).
 
 ### Tests
 

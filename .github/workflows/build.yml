@@ -55,7 +55,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: blue-merle-v2-${{ github.ref_name }}-${{ github.sha }}
+          name: blue-merle-v2-script-${{ github.sha }}
           path: "*.ipk"
           retention-days: 30
 

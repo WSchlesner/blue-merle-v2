@@ -1,0 +1,41 @@
+-- blue-merle v2: what GL's web interface may ask the router.
+-- Loaded by GL's RPC server; every function in the returned table is callable.
+
+local cjson = require("cjson")
+
+local BACKEND = "/usr/libexec/blue-merle"
+local TIMEOUT_MS = 20000
+
+-- Only these leave the router: the backend also reports Wi-Fi keys and the
+-- factory identity, which this page does not show.
+local FIELDS = {
+    "version", "imei1", "imei2", "ssid", "hostname", "radio", "airplane",
+    "swap_pending", "last_imei_rotate", "last_wireless_rotate", "last_error",
+}
+
+local function backend_status()
+    local proc, err = require("ngx.pipe").spawn({ BACKEND, "status" })
+    if not proc then return nil, err end
+    proc:set_timeouts(nil, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS)
+    local out, read_err = proc:stdout_read_all()
+    if not out then return nil, read_err end
+    local ok, status = pcall(cjson.decode, out)
+    if not ok or type(status) ~= "table" then return nil, "unreadable status" end
+    return status
+end
+
+local M = {}
+
+function M.get_status()
+    local status, err = backend_status()
+    if not status then
+        return { error = "Blue Merle did not answer: " .. tostring(err) }
+    end
+    local result = {}
+    for _, name in ipairs(FIELDS) do
+        result[name] = status[name]
+    end
+    return result
+end
+
+return M

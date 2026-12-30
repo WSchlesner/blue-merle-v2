@@ -28,18 +28,18 @@ check_shell() {
 }
 
 check_lua_and_json() {
-    for f in files/lib/blue-merle/*.lua; do
+    for f in files/lib/blue-merle/*.lua files/usr/lib/oui-httpd/rpc/*; do
         must "Lua syntax: $f" lua -e "assert(loadfile('$f'))"
     done
     for f in files/usr/share/blue-merle/*.json files/usr/share/luci/menu.d/*.json \
-        files/usr/share/rpcd/acl.d/*.json; do
+        files/usr/share/rpcd/acl.d/*.json files/usr/share/oui/menu.d/*.json; do
         must "JSON: $f" lua -e "require('cjson').decode(io.open('$f'):read('*a'))"
     done
 }
 
 # The page ends with a top-level return, so it is parsed as a function body.
 check_javascript() {
-    for f in files/www/luci-static/resources/view/*.js; do
+    for f in files/www/luci-static/resources/view/*.js files/www/views/*.js; do
         must "JavaScript syntax: $f" \
             node -e 'new Function(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
     done

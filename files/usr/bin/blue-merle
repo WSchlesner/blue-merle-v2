@@ -448,6 +448,7 @@ EOF
 # ── CLI flag parsing ──────────────────────────────────────────────────────────
 
 cmd="${1:-status}"
+[ $# -gt 0 ] && shift
 _slot1_mode=$(uci -q get blue-merle.options.imei_mode_slot1 2>/dev/null)
 case "$_slot1_mode" in random|deterministic|static) ;; *) _slot1_mode="random" ;; esac
 _slot2_mode=$(uci -q get blue-merle.options.imei_mode_slot2 2>/dev/null)
@@ -456,6 +457,8 @@ _reboot=0
 _keep_options=0
 _confirm=0
 
+# Anything unrecognized stops here, so a typo cannot start a rotation or a SIM
+# swap with other settings than the ones meant.
 for _arg in "$@"; do
     case "$_arg" in
         --random)        _slot1_mode="random";        _slot2_mode="random" ;;
@@ -466,8 +469,9 @@ for _arg in "$@"; do
         --reboot)        _reboot=1 ;;
         --keep-options)  _keep_options=1 ;;
         --confirm)       _confirm=1 ;;
-        --help)          cmd="help" ;;
-        --*)             echo "blue-merle: unknown option '$_arg'" >&2; exit 1 ;;
+        -h|--help)       cmd="help" ;;
+        *)               echo "blue-merle: unknown option '$_arg' - see 'blue-merle help'" >&2
+                         exit 1 ;;
     esac
 done
 
@@ -730,7 +734,7 @@ case "$cmd" in
         _screen_restore_display
         ;;
 
-    help|-h)
+    help|-h|--help)
         _usage
         ;;
 

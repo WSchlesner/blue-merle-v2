@@ -69,6 +69,23 @@ t_install() {
     expect "old log in flash is removed" [ ! -f /etc/sys_log ]
 }
 
+t_stray_arguments() {
+    _before=$(imeis)
+    for _bad in "rotate static" "rotate -static" "sim-swap now" "rotate-wireless please" \
+        "restore now"; do
+        # shellcheck disable=SC2086 # the words are separate arguments
+        bm $_bad > "$OUT" 2>&1
+        check "$_bad: is refused" "$?" 1
+    done
+    for _cmd in "rotate -h" "sim-swap -h" "--help"; do
+        # shellcheck disable=SC2086
+        run "$_cmd" bm $_cmd
+        expect "$_cmd shows the help" grep -q '^Usage' "$OUT"
+    done
+    check "stray arguments leave the IMEIs alone" "$(imeis)" "$_before"
+    expect "stray arguments start no SIM swap" [ ! -f $PENDING ]
+}
+
 t_random() {
     run "random rotation" bm rotate
     expect "slot 1 IMEI changed" differs "$(imei1)" "$F_IMEI1"
@@ -212,7 +229,7 @@ t_startup() {
 }
 
 fake_router
-for t in install random static deterministic wireless wireless_unticked log_setting \
+for t in install stray_arguments random static deterministic wireless wireless_unticked log_setting \
     restore status clear_repeater sim_swap airplane_restore wifi_traces \
     saved_networks repeater_service startup; do
     "t_$t"

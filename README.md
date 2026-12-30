@@ -441,12 +441,17 @@ GL-iNet's `gl_clients` daemon keeps a persistent database of every client MAC th
 
 During operations, blue-merle stops `gl_screen` and writes pre-rendered frames (240×320 RGB565) directly to `/dev/fb0`:
 
-| | | | |
+| SIM Swap? | Cancelled | SIM Swap | Rotating |
 |:---:|:---:|:---:|:---:|
-| ![SIM Swap? screen](assets/screenshots/device-confirm.webp) | ![Cancelled screen](assets/screenshots/device-cancelled.webp) | ![SIM Swap screen](assets/screenshots/device-simswap.webp) | ![Rotating screen](assets/screenshots/device-rotating.webp) |
-| ![Done screen](assets/screenshots/device-done.webp) | ![Restoring screen](assets/screenshots/device-restoring.webp) | ![Warning screen](assets/screenshots/device-warning.webp) | ![Error screen](assets/screenshots/device-error.webp) |
+| <img src="screens/previews/confirm.png" width="180" alt="SIM Swap? screen"> | <img src="screens/previews/cancelled.png" width="180" alt="Cancelled screen"> | <img src="screens/previews/simswap.png" width="180" alt="SIM Swap screen"> | <img src="screens/previews/rotating.png" width="180" alt="Rotating screen"> |
+| <img src="assets/screenshots/device-confirm.webp" width="180" alt="SIM Swap? screen on the Mudi 7"> | <img src="assets/screenshots/device-cancelled.webp" width="180" alt="Cancelled screen on the Mudi 7"> | <img src="assets/screenshots/device-simswap.webp" width="180" alt="SIM Swap screen on the Mudi 7"> | <img src="assets/screenshots/device-rotating.webp" width="180" alt="Rotating screen on the Mudi 7"> |
 
-*Photos of the Mudi, cropped and straightened for this page, so some of them look blurry. The screens are sharp on the device.*
+| Done | Restoring | Warning | Error |
+|:---:|:---:|:---:|:---:|
+| <img src="screens/previews/done.png" width="180" alt="Done screen"> | <img src="screens/previews/restoring.png" width="180" alt="Restoring screen"> | <img src="screens/previews/warning.png" width="180" alt="Warning screen"> | <img src="screens/previews/error.png" width="180" alt="Error screen"> |
+| <img src="assets/screenshots/device-done.webp" width="180" alt="Done screen on the Mudi 7"> | <img src="assets/screenshots/device-restoring.webp" width="180" alt="Restoring screen on the Mudi 7"> | <img src="assets/screenshots/device-warning.webp" width="180" alt="Warning screen on the Mudi 7"> | <img src="assets/screenshots/device-error.webp" width="180" alt="Error screen on the Mudi 7"> |
+
+*In each pair, the top picture is the screen as it is drawn and the bottom one is a photo of it on the Mudi 7. The photos are cropped and straightened for this page, so some of them look blurry.*
 
 | Frame | Shown when |
 |---|---|
@@ -670,7 +675,7 @@ blue-merle-v2/
 ├── src/blue-merle-touch.c       touchscreen daemon (C, statically linked)
 ├── screens/
 │   ├── generate.py              RGB565 frame generator (dev-side, Python+Pillow)
-│   └── previews/                PNG previews of the frames
+│   └── previews/                PNG previews of the frames (embedded above)
 ├── tests/                       ci.sh, unit tests, fake-router run, touch program check (no router)
 ├── docs/RELEASING.md            how to cut a release
 ├── assets/                      README screenshots and videos

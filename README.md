@@ -7,7 +7,7 @@
 
 **Anonymity enhancements for the GL-iNet GL-E5800 (Mudi 7) 5G mobile hotspot** - dual-slot IMEI rotation, MAC/BSSID/SSID/hostname/password randomization, a two-stage SIM-swap flow, and volatile client-MAC storage, controlled from the command line, a LuCI admin page, or the device's touchscreen.
 
-A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle) for the Mudi 7. The original targeted the GL-E750 Mudi; the Mudi 7 ships with a completely different modem (Quectel RG650V-NA, integrated MHI instead of USB), a rewritten `gl_modem` wrapper, dual SIM + eSIM support, a touchscreen instead of a hardware switch, and a new UCI layout - so nothing of v1 survived unchanged.
+A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle) for the Mudi 7. The original targeted the GL-E750 Mudi; the Mudi 7 ships with a completely different modem (Quectel RG650V-NA, integrated MHI instead of USB), a rewritten `gl_modem` wrapper, dual SIM + eSIM support, a touchscreen instead of a hardware switch, and a new UCI layout - so almost all of it had to be rewritten.
 
 > **Legal note:** changing your device's IMEI is restricted or unlawful in some jurisdictions. This software is provided for lawful privacy research and personal use where permitted. You are responsible for compliance with your local laws.
 
@@ -86,7 +86,7 @@ New:
 |---|---|
 | **Dual IMEI rotation** | Both modem IMEI slots (SIM 1 + SIM 2/eSIM) rotated independently via `AT+EGMR`, persisted to modem NV |
 | **Three IMEI modes** | Per-slot: **Random** (Luhn-valid, band-matched TAC), **Deterministic** (stable hash of the SIM's IMSI), or **Static** (user-supplied) |
-| **Consistent wireless identity** | One router vendor per rotation: all BSSIDs share a single OUI and the SSID broadcasts a matching brand name - no impossible vendor mixes |
+| **Consistent wireless identity** | One router identity per rotation: all BSSIDs share a single prefix and the SSID carries the matching brand name - no mixed vendors across bands |
 | **Wireless/system rotation** | BSSIDs, Wi-Fi and LAN MACs, SSID, hostname, Wi-Fi passwords, USB serial and IPv6 local prefix, on demand or on every boot |
 | **Stored-trace cleanup** | System log kept in memory by default; identifiers cleared from GL's logs when identity changes |
 | **Airplane mode respected** | No Blue Merle operation turns the radio on while airplane mode is on |
@@ -325,7 +325,7 @@ The router records identifiers in places that outlive a rotation. These settings
 
 | Setting | Default | What it does |
 |---|---|---|
-| **Blue-Merle log level** | Min | No Logs, Min or Verbose. No level records IMEIs, IMSIs, SIM card numbers or MACs. |
+| **Blue-Merle log level** | Min | No Logs, Min or Verbose. No level records IMEIs, IMSIs, SIM card numbers or MACs. The admin page's **Last command log** is separate: it shows new IMEIs and is held in memory only. |
 | **System log** | Keep in memory only | GL's system log is kept in RAM: it is lost at every restart and emptied on IMEI rotation, SIM swap and Restore Factory. **Keep on storage** leaves it on flash with MACs, long numbers and the repeater's lines removed at startup and after each rotation. |
 | **Forget saved repeater networks** | Off | Off, on IMEI rotation and SIM swap, or on every rotation including startup. Forgetting also disconnects and clears the Wi-Fi client's files. |
 | **Forget records of SIMs not inserted** | Off | Removes GL's APN and PIN records for other SIMs on IMEI rotation and SIM swap. A disabled eSIM profile counts as not inserted. |
@@ -392,7 +392,7 @@ If a *write* fails, blue-merle deliberately leaves RF **off** rather than transm
 
 ### IMEI modes
 
-**Random** (default) - a TAC from `tac_pool.json` + 6 random serial digits + Luhn check digit. The pool is curated to 5G sub-6 hotspots/handsets whose band sets overlap the RG650V-NA's (n2/n5/n12/n25/n41/n66/n70/n71/n77/n78). This matters: carriers can compare a reported IMEI's expected capabilities against the cell it connects on, and a 4G-only TAC on a 5G NR cell is a contradiction - confirmed on real hardware to trigger ~10 Mbps throttling on at least one US carrier. Don't add LTE-only TACs to the pool.
+**Random** (default) - a TAC from `tac_pool.json` + 6 random serial digits + Luhn check digit. The pool is curated to 5G sub-6 hotspots/handsets whose band sets overlap the RG650V-NA's (n2/n5/n12/n25/n41/n66/n70/n71/n77/n78). This matters: carriers can compare a reported IMEI's expected capabilities against the cell it connects on, and a 4G-only TAC on a 5G NR cell is a contradiction. A Mudi 7 user [reported on the GL.iNet forum](https://forum.gl-inet.com/t/sim-registration-suggestions-of-mudi7-gl-e5800-for-parts-of-europe/68449) being throttled to about 10 Mbps after changing the IMEI; we have not reproduced it. Don't add LTE-only TACs to the pool.
 
 **Deterministic** - `IMEI = luhn(tac_pool[djb2(IMSI) % n] + serial(djb2(IMSI)))`. The same SIM always maps to the same IMEI, useful when a carrier flags frequent IMEI changes on one subscription. **Privacy trade-off:** djb2 is a public, unkeyed hash - anyone who once observes the IMEI+IMSI pairing can re-derive the link forever. Random is strictly better for unlinkability.
 
@@ -419,12 +419,12 @@ If Stage 2 can't reach the modem it leaves the pending state in place and retrie
 
 ### MAC, BSSID, and SSID randomization
 
-Every rotation picks **one router identity** - a single vendor OUI plus its SSID brand - from the curated pool in `oui_pool.json`:
+Every rotation picks **one router identity** - a vendor OUI plus its SSID brand - from the curated pool in `oui_pool.json`:
 
-- All six AP interfaces (`wifi2g/5g/6g` + guests) get that one OUI with random NIC bytes, like a real consumer router. Mixing vendors across bands is a fingerprinting flag no real device exhibits.
+- All six AP interfaces (`wifi2g/5g/6g` + guests) get the same prefix with random NIC bytes, as one consumer router would. Mixing vendors across bands is a fingerprinting flag no real device exhibits.
 - The SSID becomes `<brand>-XXXX` to match (e.g., a Netgear OUI broadcasts `NETGEAR-A3F1`). Vendors whose factory SSIDs aren't brand-prefixed (Google Nest, Meraki) use a generic `HOME-XXXX`, plausible with any OUI.
 - The **STA (repeater) interface** gets a *client*-class OUI (Apple/Intel/Samsung laptops and phones) - upstream networks see a client device, not a router.
-- The **locally-administered bit** is forced on every generated MAC: the Qualcomm `ath11k` driver requires LA MACs for runtime channel changes on AP interfaces (GL-iNet's channel co-location in repeater mode breaks with UA MACs).
+- The **locally-administered bit** is set on every generated MAC: the Qualcomm `ath11k` driver requires it for runtime channel changes on AP interfaces (GL-iNet's channel co-location in repeater mode breaks without it). This changes the first byte of the vendor's prefix (`a0` becomes `a2`), so **an OUI lookup will not match the brand in the SSID**. Someone who checks can tell the address was generated.
 
 GL-iNet's own `random_bssid` feature is disabled at install (it generates UA MACs on its own schedule) and re-enabled at uninstall. Hostname becomes `router-XXXX`; main and guest networks get independent random 12-hex-character passwords.
 
@@ -519,8 +519,8 @@ A standard OpenWrt package recipe that compiles `src/blue-merle-touch.c` from so
 ```sh
 # Use the 23.05.4 ipq807x/generic SDK - the same OpenWrt release the GL-E5800
 # firmware is based on, and the same aarch64_cortex-a53 musl ABI. (The
-# GL-E5800's SoC has no upstream SDK of its own; any 23.05.4
-# aarch64_cortex-a53 target produces an identical package.)
+# GL-E5800's SoC has no upstream SDK of its own; another 23.05.4
+# aarch64_cortex-a53 target should work too, but has not been tried.)
 curl -fLO https://downloads.openwrt.org/releases/23.05.4/targets/ipq807x/generic/openwrt-sdk-23.05.4-ipq807x-generic_gcc-12.3.0_musl.Linux-x86_64.tar.xz
 tar -xJf openwrt-sdk-23.05.4-*.tar.xz && cd openwrt-sdk-23.05.4-*/
 
@@ -533,7 +533,7 @@ Output: `bin/packages/aarch64_cortex-a53/base/blue-merle-v2_1.1.0-1_aarch64_cort
 
 ### 3. GitHub Actions - both build paths, automatically
 
-Two build workflows run on every PR, push to `main`, and release tag. Each first runs the [tests](#tests) and the [touch daemon check](#verifying-the-touch-daemon) ([`tests.yml`](.github/workflows/tests.yml)), and builds only if they pass:
+Two build workflows run on every pull request into `main`, push to `main`, and release tag. Each first runs the [tests](#tests) and the [touch daemon check](#verifying-the-touch-daemon) ([`tests.yml`](.github/workflows/tests.yml)), and builds only if they pass:
 
 | Workflow | What it does | Output |
 |---|---|---|
@@ -687,7 +687,6 @@ blue-merle-v2/
 ## Acknowledgements
 
 - **[SRLabs](https://www.srlabs.de) / [srlabs/blue-merle](https://github.com/srlabs/blue-merle)** - the original design, threat model, and v1 implementation this port is built on.
-- **[gl-inet/glinet-tac-fix](https://github.com/gl-inet/glinet-tac-fix)** - the only public GL.iNet code calling `AT+EGMR`, which confirmed the quoting format and the `AT+QPRTPARA=1` NV-persistence pattern for the RG650V-NA.
 
 ## License
 

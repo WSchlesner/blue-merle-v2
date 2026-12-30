@@ -380,7 +380,7 @@ The deterministic IMEI mode trades unlinkability for consistency - see [IMEI mod
 ### IMEI rotation
 
 1. RF off (`AT+CFUN=4`) - the old IMEI stops transmitting before anything is written
-2. Both slots written via `AT+EGMR` (field 7 = Slot 1, field 11 = Slot 2/eSIM), NV-persisted with `AT+QPRTPARA=1`
+2. Both slots written via `AT+EGMR` (field 7 = Slot 1, field 11 = Slot 2/eSIM), then saved to the modem's backup with `AT+QPRTPARA=1`
 3. Both IMEIs read back to confirm the write
 4. RF on (`AT+CFUN=1`) + automatic operator re-attach (`AT+COPS=0`), unless airplane mode is on
 5. Registration polled via `AT+CEREG?` until attached or the configured timeout (default 120 s)
@@ -630,17 +630,17 @@ rm /etc/config/blue-merle
 
 ## AT Commands We Deliberately Avoid
 
-Blue Merle uses none of these on the RG650V-NA, and none should be added. Some caused failures during development; the rest are too risky to try:
+Blue Merle uses none of these on the RG650V-NA, and none should be added. The last column says which problems were seen on a Mudi 7 and which come from documentation or earlier notes.
 
-| Command | Why not |
-|---|---|
-| `AT+QPOWD` | Leaves the modem unresponsive until a full device reboot |
-| `AT+CFUN=1,1` | Reboots the entire device, not just the modem RF |
-| `AT+QPRTPARA=3` | Quectel-internal reset of modem settings; behavior on carrier units is unknown |
-| `AT+QUIMSUB` | Breaks the AT socket until reboot |
-| `ubus call cellular.cm cm_stop_dial` | Persists `allow_dial=0` to flash; cellular manager then skips SIM detection on every subsequent boot |
-| Writes to the RAWDATA MMC partition | Where the factory MAC lives; corruption is unrecoverable |
-| Default eSIM profile deletion | Cannot be restored without a factory reset |
+| Command | What it is for | Why not |
+|---|---|---|
+| `AT+QPOWD` | Powers the modem off (`0` at once, `1` normally) | Seen twice: the modem stopped answering until the Mudi was restarted |
+| `AT+CFUN=1,1` | Resets the modem, then returns it to full function | Seen: the whole Mudi restarts. `AT+CFUN=4` and `AT+CFUN=1` switch the radio without that |
+| `AT+QPRTPARA=3` | Forces the modem to restore its saved backup of its settings | Not tried. It could bring back older values, and Quectel's note for another module series says it is meant for testing |
+| `AT+QUIMSUB=` | Selects the SIM subscription (SUB1 or SUB2) the modem works with | Reported in early development to break the AT socket until a restart; not retested |
+| `ubus call cellular.cm cm_stop_dial` | GL's call to drop the cellular data connection | Reported in early development to stop SIM detection at later startups; not retested |
+| Writes to the `rawdata` partition | Holds factory data, including the MAC address | There is no way to put it back without a copy |
+| Deleting an eSIM profile | Removes the profile from the eSIM | Only the provider can issue it again |
 
 ---
 

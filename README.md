@@ -44,7 +44,6 @@ A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle
 - [Configuration Reference](#configuration-reference)
 - [Building from Source](#building-from-source)
 - [Uninstalling](#uninstalling)
-- [AT Commands We Deliberately Avoid](#at-commands-we-deliberately-avoid)
 - [Known Gaps](#known-gaps)
 - [Project Status](#project-status)
 - [Repository Layout](#repository-layout)
@@ -625,22 +624,6 @@ opkg remove blue-merle-v2
 ```sh
 rm /etc/config/blue-merle
 ```
-
----
-
-## AT Commands We Deliberately Avoid
-
-Blue Merle uses none of these on the RG650V-NA, and none should be added. The last column says which problems were seen on a Mudi 7 and which come from documentation or earlier notes.
-
-| Command | What it is for | Why not |
-|---|---|---|
-| `AT+QPOWD` | Powers the modem off (`0` at once, `1` normally) | Seen twice: the modem stopped answering until the Mudi was restarted |
-| `AT+CFUN=1,1` | Resets the modem, then returns it to full function | Seen: the whole Mudi restarts. `AT+CFUN=4` and `AT+CFUN=1` switch the radio without that |
-| `AT+QPRTPARA=3` | Forces the modem to restore its saved backup of its settings | Not tried. It could bring back older values, and Quectel's note for another module series says it is meant for testing |
-| `AT+QUIMSUB=` | Selects the SIM subscription (SUB1 or SUB2) the modem works with | Reported in early development to break the AT socket until a restart; not retested |
-| `ubus call cellular.cm cm_stop_dial` | GL's call to drop the cellular data connection | Reported in early development to stop SIM detection at later startups; not retested |
-| Writes to the `rawdata` partition | Holds factory data, including the MAC address | There is no way to put it back without a copy |
-| Deleting an eSIM profile | Removes the profile from the eSIM | Only the provider can issue it again |
 
 ---
 

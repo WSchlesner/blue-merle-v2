@@ -7,7 +7,9 @@
 
 START=03
 
-start() {
+# boot, not start: OpenWrt's package install hook runs start, and installing or
+# upgrading must not change the identity.
+boot() {
     _quiet_if_no_logs
     _opt_enabled randomize_on_boot || return 0
     ROTATE_USB_SERIAL

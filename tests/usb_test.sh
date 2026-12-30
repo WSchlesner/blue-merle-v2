@@ -108,13 +108,13 @@ check "status: missing values" "  USB Serial: [none]|  IPv6 Prefix: [none]|" "$(
 eval "$(grep -v '^\. ' files/etc/init.d/blue-merle-usb)"
 check "starts before GL's USB setup (04)" yes "$([ "$((1$START))" -lt 104 ] && echo yes)"
 # $1 = randomize_on_boot, $2 = rotate_usb
-boot() {
+startup() {
     uci set "blue-merle.options.randomize_on_boot=$1"; uci set "blue-merle.options.rotate_usb=$2"
-    echo a1b2c3d4 > "$_USB_SERIAL_FILE"; start
+    echo a1b2c3d4 > "$_USB_SERIAL_FILE"; boot
     [ "$(cat "$_USB_SERIAL_FILE")" = a1b2c3d4 ] && echo kept || echo changed
 }
-check "startup rotation on" changed "$(boot 1 1)"
-check "startup rotation off" kept "$(boot 0 1)"
-check "USB serial unticked" kept "$(boot 1 0)"
+check "startup rotation on" changed "$(startup 1 1)"
+check "startup rotation off" kept "$(startup 0 1)"
+check "USB serial unticked" kept "$(startup 1 0)"
 
 exit "$FAILS"

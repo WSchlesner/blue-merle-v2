@@ -200,6 +200,13 @@ case "$1" in
                 exit 1
                 ;;
         esac
+        # Persist every option (touch_enabled included, so postinst can
+        # respect the preference across reinstalls/upgrades).
+        uci -q get blue-merle.options >/dev/null 2>&1 \
+            || uci -q set blue-merle.options=blue-merle
+        uci -q set "blue-merle.options.${_key}=${_val}"
+        _bm_commit
+        # After saving: the service reads the choice when it starts.
         if [ "$_key" = "touch_enabled" ]; then
             if [ "$_val" = "1" ]; then
                 /etc/init.d/blue-merle-touch enable 2>/dev/null
@@ -209,12 +216,6 @@ case "$1" in
                 /etc/init.d/blue-merle-touch disable 2>/dev/null
             fi
         fi
-        # Persist every option (touch_enabled included, so postinst can
-        # respect the preference across reinstalls/upgrades).
-        uci -q get blue-merle.options >/dev/null 2>&1 \
-            || uci -q set blue-merle.options=blue-merle
-        uci -q set "blue-merle.options.${_key}=${_val}"
-        _bm_commit
         [ "$_key" != "syslog_store" ] || APPLY_SYSLOG_MODE >/dev/null 2>&1
         # The touch daemon reads the log level when it starts.
         if [ "$_key" = "log_level" ] && pidof blue-merle-touch >/dev/null 2>&1; then

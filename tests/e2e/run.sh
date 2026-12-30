@@ -53,8 +53,18 @@ log_file() { opt 'system.@system[0].log_file'; }
 valid_imei() { lua /lib/blue-merle/luhn.lua valid "$1"; }
 # Value of field $1 in the JSON on stdin.
 json() { K=$1 lua -e 'print(require("cjson").decode(io.read("*a"))[os.getenv("K")])'; }
-# $1 = init script name
-init_start() { ash -c ". '$REPO/files/etc/init.d/$1'; start"; }
+# $1 = init script, $2 = action. As in rc.common, the script's own functions
+# replace these defaults.
+init_run() {
+    ash -c "start() { return 0; }; boot() { start; }; . '$REPO/files/etc/init.d/$1'; $2"
+}
+# How many processes the touch service would hand to procd.
+touch_instances() {
+    ash -c "procd_open_instance() { echo opened; }; procd_set_param() { :; }
+        procd_close_instance() { :; }
+        . '$REPO/files/etc/init.d/blue-merle-touch'; start_service" | grep -c opened
+}
+identity() { echo "$(usb) $(ula) $(opt wireless.wifi2g.ssid) $(opt wireless.wifi2g.macaddr)"; }
 # The second half of a SIM swap, as it runs at the next startup.
 sim_swap_stage2() {
     ( . "$REPO/files/etc/init.d/blue-merle-sim-swap"; _wait_for_at() { return 0; }; start )
@@ -225,17 +235,42 @@ t_startup() {
     echo 1 > /u/blue-merle.options.randomize_on_boot
     echo 1 > /u/blue-merle.options.rotate_usb
     _usb=$(usb)
-    run "USB startup service" init_start blue-merle-usb
+    run "USB startup service" init_run blue-merle-usb boot
     _new=$(usb)
     expect "new USB serial at startup" differs "$_new" "$_usb"
-    run "wireless startup service" init_start blue-merle-wireless
+    run "wireless startup service" init_run blue-merle-wireless boot
     check "wireless startup keeps that serial" "$(usb)" "$_new"
+}
+
+# OpenWrt's package install hook runs 'start' on every service in the package.
+t_package_install() {
+    echo 1 > /u/blue-merle.options.randomize_on_boot
+    _before=$(identity)
+    run "USB service at install" init_run blue-merle-usb start
+    run "wireless service at install" init_run blue-merle-wireless start
+    check "package install keeps the identity" "$(identity)" "$_before"
+    echo 0 > /u/blue-merle.options.touch_enabled
+    check "a turned-off trigger stays off" "$(touch_instances)" 0
+    echo 1 > /u/blue-merle.options.touch_enabled
+    check "a turned-on trigger starts" "$(touch_instances)" 1
+}
+
+# The page's toggle must save the choice before it starts the service.
+t_touch_toggle() {
+    printf '#!/bin/sh\necho "$1 $(cat /u/blue-merle.options.touch_enabled)" >> /tmp/touch\n' \
+        > /etc/init.d/blue-merle-touch
+    chmod +x /etc/init.d/blue-merle-touch
+    echo 0 > /u/blue-merle.options.touch_enabled
+    run "turn the trigger on" web set:touch_enabled=1
+    check "the service starts with the new choice" "$(tr '\n' ',' < /tmp/touch)" \
+        "enable 1,start 1,"
 }
 
 fake_router
 for t in install stray_arguments random static deterministic wireless wireless_unticked log_setting \
     restore status clear_repeater sim_swap airplane_restore wifi_traces \
-    saved_networks repeater_service startup; do
+    saved_networks repeater_service package_install touch_toggle \
+    startup; do
     "t_$t"
 done
 exit "$FAILS"

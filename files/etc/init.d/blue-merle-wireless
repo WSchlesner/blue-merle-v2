@@ -17,7 +17,9 @@
 START=10
 STOP=99
 
-start() {
+# boot, not start: OpenWrt's package install hook runs start, and installing or
+# upgrading must not change the identity.
+boot() {
     # Every startup, whether or not identities are randomized.
     _quiet_if_no_logs
     SCRUB_ESIM_LOG

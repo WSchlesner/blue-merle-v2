@@ -38,7 +38,9 @@ jobs:
   sdk-build:
     name: Build IPK (OpenWrt SDK)
     needs: tests
-    runs-on: ubuntu-latest
+    # Pinned: the 23.05 SDK requires GNU install, which ubuntu-26.04 does not
+    # provide by default.
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: write

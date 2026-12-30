@@ -3,7 +3,7 @@
 # Sourced by functions.sh.
 
 # ── Logging ───────────────────────────────────────────────────────────────────
-# none | min (events and errors) | verbose (each step). None logs identifiers.
+# none | min (events and errors) | verbose (each step). No level logs identifiers.
 _log_level() {
     case "$(uci -q get blue-merle.options.log_level)" in
         none)    echo none ;;

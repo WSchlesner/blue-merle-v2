@@ -141,7 +141,7 @@ _save_factory_state() {
         fi
     fi
 
-    # ── Options section - defaults to all-on; Phase 3 LuCI writes these ──────
+    # ── Options section - defaults to all-on; the admin page writes these ──────
     # Only initialize if section doesn't exist yet (never overwrite user settings).
     if ! uci -q get blue-merle.options >/dev/null 2>&1; then
         uci -c /etc/config set blue-merle.options=blue-merle
@@ -444,9 +444,12 @@ Commands:
   status           Show per-slot IMEI/IMSI/ICCID, network registration, MACs
   check            Health check: modem, generator, frames, services (read-only)
   rotate           Rotate both slot IMEIs and cycle RF for re-attach
-  rotate-wireless  Rotate MACs/SSIDs/hostname/password now (respects option flags)
+  rotate-wireless  Rotate MACs, SSIDs, hostname, passwords, USB serial and IPv6
+                   prefix now (respects option flags)
   sim-swap         Disable RF, write throwaway IMEIs, poweroff; Stage 2 (final IMEI write) runs on next boot
-  restore          Restore all factory IMEIs, MACs, SSIDs, and hostname
+  restore          Restore factory IMEIs, MACs, SSIDs, passwords, hostname, USB
+                   serial and IPv6 prefix, turn off randomization on boot, and
+                   forget saved repeater networks and records of other SIMs
   help             Show this help
 
 Mode options (rotate / sim-swap):

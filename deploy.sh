@@ -38,7 +38,7 @@ scp -O "$REPO/files/usr/share/blue-merle/oui_pool.json" "$HOST:/usr/share/blue-m
 ssh "$HOST" 'mkdir -p /usr/share/blue-merle/screens'
 scp -O "$REPO/files/usr/share/blue-merle/screens/"*.rgb565 "$HOST:/usr/share/blue-merle/screens/"
 
-# LuCI Phase 3 - modern LuCI2 JS view
+# LuCI2 JS view
 # Remove old Lua/HTM approach if it was previously deployed
 ssh "$HOST" 'rm -f /usr/lib/lua/luci/controller/blue_merle.lua \
     /usr/lib/lua/luci/view/blue_merle/index.htm \

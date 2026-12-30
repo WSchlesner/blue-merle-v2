@@ -85,7 +85,7 @@ New:
 | Feature | Description |
 |---|---|
 | **Dual IMEI rotation** | Both modem IMEI slots (SIM 1 + SIM 2/eSIM) rotated independently via `AT+EGMR`, persisted to modem NV |
-| **Three IMEI modes** | Per-slot: **Random** (Luhn-valid, band-matched TAC), **Deterministic** (stable hash of the SIM's IMSI), or **Static** (user-supplied) |
+| **Three IMEI modes** | Per-slot: **Random** (Luhn-valid, 5G TAC), **Deterministic** (stable hash of the SIM's IMSI), or **Static** (user-supplied) |
 | **Consistent wireless identity** | One router identity per rotation: all BSSIDs share a single prefix and the SSID carries the matching brand name - no mixed vendors across bands |
 | **Wireless/system rotation** | BSSIDs, Wi-Fi and LAN MACs, SSID, hostname, Wi-Fi passwords, USB serial and IPv6 local prefix, on demand or on every boot |
 | **Stored-trace cleanup** | System log kept in memory by default; identifiers cleared from GL's logs when identity changes |
@@ -204,7 +204,7 @@ If a firmware update already removed Blue Merle, there is nothing to prepare: ju
 | **IMEI** | Current vs. factory IMEI per slot, IMSI, and live network state (registration / operator / signal - loaded asynchronously). Rotated values are highlighted green. |
 | **Wireless/System Identity** | Current vs. factory SSID, BSSIDs, Wi-Fi and LAN MACs, hostname, USB serial, IPv6 local prefix, and the main/guest Wi-Fi passwords (masked, with Show/Hide). |
 | **Rotation Options** | Boot-rotation master toggle + per-feature checkboxes; per-slot IMEI mode radios (Random / Deterministic / Static) with inline-validated static IMEI fields; re-attach timeout; touchscreen trigger toggle. Every control saves instantly. |
-| **Privacy** | Blue Merle log level, where GL's system log is kept, forgetting saved repeater networks and records of other SIMs. See [Privacy Settings](#privacy-settings-and-stored-traces). |
+| **Privacy & Logging** | Blue Merle log level, where GL's system log is kept, forgetting saved repeater networks and records of other SIMs. See [Privacy Settings](#privacy-settings-and-stored-traces). |
 | **Actions** | Rotate IMEIs, Rotate Wireless/System, SIM Swap (double-confirmed - powers the device off), Restore Factory. Last-rotation timestamps below. |
 | **Last Command Log** | Output of the most recent operation (`/tmp/blue-merle.log`). |
 
@@ -321,7 +321,7 @@ Exit code is non-zero if anything FAILs, so it can be scripted.
 
 ## Privacy Settings and Stored Traces
 
-The router records identifiers in places that outlive a rotation. These settings, under **Privacy** on the admin page, control what is kept.
+The router records identifiers in places that outlive a rotation. These settings, under **Privacy & Logging** on the admin page, control what is kept.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -392,7 +392,7 @@ If a *write* fails, blue-merle deliberately leaves RF **off** rather than transm
 
 ### IMEI modes
 
-**Random** (default) - a TAC from `tac_pool.json` + 6 random serial digits + Luhn check digit. The pool is curated to 5G sub-6 hotspots/handsets whose band sets overlap the RG650V-NA's (n2/n5/n12/n25/n41/n66/n70/n71/n77/n78). This matters: carriers can compare a reported IMEI's expected capabilities against the cell it connects on, and a 4G-only TAC on a 5G NR cell is a contradiction. A Mudi 7 user [reported on the GL.iNet forum](https://forum.gl-inet.com/t/sim-registration-suggestions-of-mudi7-gl-e5800-for-parts-of-europe/68449) being throttled to about 10 Mbps after changing the IMEI; we have not reproduced it. Don't add LTE-only TACs to the pool.
+**Random** (default) - a TAC from `tac_pool.json` + 6 random serial digits + Luhn check digit. The pool is chosen from 5G sub-6 hotspots and handsets whose band sets should overlap the RG650V-NA's (n2/n5/n12/n25/n41/n66/n70/n71/n77/n78). **The entries have not yet been checked against a TAC database**, so the device and bands listed for each are unconfirmed. This matters: carriers can compare a reported IMEI's expected capabilities against the cell it connects on, and a 4G-only TAC on a 5G NR cell is a contradiction. A Mudi 7 user [reported on the GL.iNet forum](https://forum.gl-inet.com/t/sim-registration-suggestions-of-mudi7-gl-e5800-for-parts-of-europe/68449) being throttled to about 10 Mbps after changing the IMEI; we have not reproduced it. Don't add LTE-only TACs to the pool.
 
 **Deterministic** - `IMEI = luhn(tac_pool[djb2(IMSI) % n] + serial(djb2(IMSI)))`. The same SIM always maps to the same IMEI, useful when a carrier flags frequent IMEI changes on one subscription. **Privacy trade-off:** djb2 is a public, unkeyed hash - anyone who once observes the IMEI+IMSI pairing can re-derive the link forever. Random is strictly better for unlinkability.
 
@@ -676,7 +676,7 @@ blue-merle-v2/
     ├── etc/init.d/              usb (S03), volatile-macs (S9), wireless (S10),
     │                            radio-guard (S16), sim-swap stage 2 (S25), touch (S81)
     ├── usr/share/blue-merle/
-    │   ├── tac_pool.json        curated 5G TACs (band-matched to the RG650V-NA)
+    │   ├── tac_pool.json        5G TACs for IMEI generation (not yet verified)
     │   ├── oui_pool.json        router + client OUIs with SSID brand mapping
     │   └── screens/*.rgb565     pre-rendered splash frames
     └── www/…/blue_merle.js      LuCI2 admin page (vanilla JS view)

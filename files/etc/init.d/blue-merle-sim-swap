@@ -8,10 +8,9 @@
 # the RG650V-NA requires gl_cellular_manager to fully initialize before the
 # AT socket accepts commands. S25 is the earliest reliable priority.
 #
-# This ordering ensures the throwaway IMEI from Stage 1 never reaches the
-# network: the final IMEI is written before cellular_manager first attaches.
-# gl_cellular_manager then handles registration from the new location with
-# the correct identity.
+# blue-merle-radio-guard (S16) keeps the radio off until this has run, so the
+# temporary IMEIs from Stage 1 are not transmitted. The final IMEIs are written
+# here, then the radio is turned on and gl_cellular_manager registers.
 #
 # On normal boots (no pending sim-swap) this script exits immediately with
 # zero overhead.

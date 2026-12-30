@@ -373,8 +373,8 @@ _gen_imei() {
 
 # ── Modem RF helpers ─────────────────────────────────────────────────────────
 # AT+CFUN=1,1 causes a FULL device reboot (~3-4 min) - do NOT use.
-# AT+QPOWD bricks the modem until device reboot - do NOT use.
-# AT+QPRTPARA=3 is Quectel internal only - do NOT use.
+# AT+QPOWD powers the modem off until the Mudi restarts - do NOT use.
+# AT+QPRTPARA=3 overwrites the modem's files from its backup - do NOT use.
 
 # Disable RF (SIM stays powered). Use before writing IMEI to prevent any
 # transmission of the old IMEI after the write begins.
@@ -399,8 +399,6 @@ MODEM_RESET_FOR_PRIVACY() {
     local timeout="${1:-$(uci -q get blue-merle.options.register_timeout 2>/dev/null)}"
     case "$timeout" in ''|*[!0-9]*) timeout=120 ;; esac
 
-    # Do NOT use cm_stop_dial - it writes allow_dial=0 to UCI flash and persists
-    # across reboots, making cellular_manager skip SIM detection on next boot.
     _at AT+CFUN=4 >/dev/null 2>&1    # RF off
     sleep 3
     _debug "turning the radio on, waiting for registration"

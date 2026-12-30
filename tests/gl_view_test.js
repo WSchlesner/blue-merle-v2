@@ -3,13 +3,21 @@
 const fs = require('fs');
 
 const calls = [];
+const options = [];
+let refusal = '';
 let running = true;
 global.window = {
     $rpcRequest: (kind, params) => {
         const [, , method, args] = params;
         calls.push([method, args.action]);
+        if (method === 'set_option') {
+            options.push(args.key + '=' + args.value);
+            return Promise.resolve(refusal ? { error: refusal } : { saved: true });
+        }
         const replies = {
-            get_status: { version: '1.1.0', radio: 'on' },
+            get_status: {
+                version: '1.1.0', radio: 'on', opt_boot: '1', opt_clear_sim: '0', imei_mode_slot1: 'static',
+            },
             get_log: { log: 'blue-merle: done.', running },
             start_action: { started: true },
         };
@@ -67,5 +75,17 @@ const check = (name, ok) => {
     check('one quiet answer is not enough', vm.running === true);
     await vm.poll();
     check('it finishes after two', vm.running === false && vm.log === 'blue-merle: done.');
+
+    const of = (tag) => nodes(component.render.call(vm, h)).filter((n) => n.tag === tag);
+    const boxes = of('el-checkbox');
+    check('ticks follow the saved settings',
+        boxes[0].data.attrs.value === true && boxes[boxes.length - 1].data.attrs.value === false);
+    check('a static slot shows its IMEI field', of('el-input').length === 2);
+    await boxes[0].data.on.change(false);
+    await of('el-select')[0].data.on.change('random');
+    check('changes are saved as made', options.join() === 'randomize_on_boot=0,imei_mode_slot1=random');
+    refusal = 'IMEI check digit is wrong';
+    await vm.save('static_imei_slot1', 'static_imei_slot1', '352000111111113');
+    check('a refused value shows why', vm.saveError === refusal && vm.saved === '');
     process.exit(failed);
 })();

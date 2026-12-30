@@ -8,6 +8,15 @@ local BACKEND = "/usr/libexec/blue-merle"
 -- The backend commands the page may start.
 local ACTIONS = { rotate = true, rotate_wireless = true, restore = true, sim_swap = true }
 
+-- The settings the page may change. The backend checks each value.
+local OPTIONS = {}
+for name in ([[randomize_on_boot randomize_mac randomize_ssid randomize_hostname
+    randomize_password rotate_usb rotate_ipv6 touch_enabled imei_mode_slot1
+    imei_mode_slot2 static_imei_slot1 static_imei_slot2 register_timeout log_level
+    syslog_store clear_repeater clear_sim_records]]):gmatch("%S+") do
+    OPTIONS[name] = true
+end
+
 -- A rotation, restore or SIM swap, wherever it was started from.
 local BUSY_CHECK = [[pgrep -f "bin/blue-merle (rotate|restore|sim-swap)"]]
 
@@ -22,6 +31,10 @@ local CLEAN_START = [[for p in /proc/$$/fd/*; do n=${p##*/}; ]]
 local FIELDS = {
     "version", "imei1", "imei2", "ssid", "hostname", "radio", "airplane",
     "swap_pending", "last_imei_rotate", "last_wireless_rotate", "last_error",
+    "opt_boot", "opt_mac", "opt_ssid", "opt_hostname", "opt_password", "opt_usb",
+    "opt_ipv6", "touch_enabled", "imei_mode_slot1", "imei_mode_slot2",
+    "static_imei_slot1", "static_imei_slot2", "register_timeout", "log_level",
+    "syslog_store", "opt_clear_repeater", "opt_clear_sim",
 }
 
 -- io.popen, as GL's own scripts use: its web server has no require("ngx.pipe").
@@ -64,6 +77,20 @@ function M.start_action(args)
         return { error = "The action did not start" }
     end
     return { started = true }
+end
+
+-- Letters and digits only, so a value is safe inside the command line.
+function M.set_option(args)
+    local key = type(args) == "table" and args.key
+    local value = type(args) == "table" and args.value
+    if not OPTIONS[key] or type(value) ~= "string" or not value:match("^%w+$") then
+        return { error = "That setting or value is not allowed" }
+    end
+    local out = run(CLEAN_START .. BACKEND .. " 'set:" .. key .. "=" .. value .. "' 2>/dev/null")
+    if not out:find('"saved":true', 1, true) then
+        return { error = out:match('"error":"([^"]*)"') or "The setting was not saved" }
+    end
+    return { saved = true }
 end
 
 -- Output of the latest operation, and whether one is still running.

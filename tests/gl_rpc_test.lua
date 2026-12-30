@@ -46,9 +46,24 @@ reply = "blue-merle: done."
 local log = api.get_log()
 check("the log says it is running", log.running == true and log.log == "blue-merle: done.")
 
+busy, reply, commands = "", '{"saved":true}\n', {}
+check("a setting is saved", api.set_option({ key = "log_level", value = "none" }).saved == true)
+check("through the backend's set command",
+    commands[1]:find("exec /usr/libexec/blue-merle 'set:log_level=none' ", 1, true) ~= nil)
+commands = {}
+for _, bad in ipairs({ { "factory", "1" }, { "log_level", "none'; id; '" }, { "log_level", "" },
+    { "log_level", "a b" }, { "static_imei_slot1", "$(id)" } }) do
+    check("refused: " .. bad[1] .. " = '" .. bad[2] .. "'",
+        api.set_option({ key = bad[1], value = bad[2] }).error ~= nil)
+end
+check("refused settings run nothing", #commands == 0)
+reply = '{"error":"timeout must be 10-600 seconds"}\n'
+check("the backend's reason is shown",
+    api.set_option({ key = "register_timeout", value = "5" }).error == "timeout must be 10-600 seconds")
+
 local callable = {}
 for name in pairs(api) do callable[#callable + 1] = name end
 table.sort(callable)
-check("only these are callable", table.concat(callable, " ") == "get_log get_status start_action")
+check("only these are callable", table.concat(callable, " ") == "get_log get_status set_option start_action")
 
 os.exit(fails)

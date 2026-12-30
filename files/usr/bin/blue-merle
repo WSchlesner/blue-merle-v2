@@ -158,6 +158,19 @@ _save_factory_state() {
 
 # ── Status ────────────────────────────────────────────────────────────────────
 
+# The USB serial may wait for a restart; the IPv6 prefix applies at once.
+_print_system_ids() {
+    local _serial _live _ula
+    _serial=$(cat "$_USB_SERIAL_FILE" 2>/dev/null)
+    _live=$(cat "$_USB_GADGET/strings/0x409/serialnumber" 2>/dev/null)
+    _ula=$(uci -q get network.globals.ula_prefix)
+    echo "  USB Serial: ${_serial:-[none]}"
+    if [ -n "$_live" ] && [ -n "$_serial" ] && [ "$_live" != "$_serial" ]; then
+        echo "  (USB still reports $_live until a restart)"
+    fi
+    echo "  IPv6 Prefix: ${_ula:-[none]}"
+}
+
 _print_status() {
     echo "=== blue-merle v2 status ==="
     echo ""
@@ -207,8 +220,12 @@ _print_status() {
     done
     echo "  Hostname: $(uci -q get system.@system[0].hostname 2>/dev/null)"
     echo ""
+    echo "=== USB and IPv6 ==="
+    _print_system_ids
+    echo ""
     echo "=== Randomization options ==="
-    for _opt in randomize_on_boot randomize_mac randomize_ssid randomize_hostname randomize_password; do
+    for _opt in randomize_on_boot randomize_mac randomize_ssid randomize_hostname randomize_password \
+        rotate_usb rotate_ipv6; do
         local _val
         _val=$(uci -q get "blue-merle.options.${_opt}" 2>/dev/null)
         [ -z "$_val" ] && _val="1 (default)"

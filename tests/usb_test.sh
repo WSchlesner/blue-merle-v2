@@ -92,6 +92,18 @@ port ctl0 "not attached" none; _WORKS_AT=99; APPLY_USB_SERIAL
 check "three attempts, then a warning" "4 1" \
     "$(($(wc -l < "$DIR/writes"))) $(($(grep -c 'could not reconnect' "$DIR/logged")))"
 
+# ── command-line status
+eval "$(sed -n '/^_print_system_ids()/,/^}/p' files/usr/bin/blue-merle)"
+ids() { _print_system_ids | tr '\n' '|'; }
+uci set network.globals.ula_prefix=fdaa:bbbb:cccc::/48
+echo new11111 > "$_USB_SERIAL_FILE"; echo new11111 > "$_live"
+check "status: serial and prefix" \
+    "  USB Serial: new11111|  IPv6 Prefix: fdaa:bbbb:cccc::/48|" "$(ids)"
+echo old00000 > "$_live"
+check "status: a waiting serial is pointed out" 1 "$(ids | grep -c 'still reports old00000')"
+rm "$_live" "$_USB_SERIAL_FILE"; uci delete network.globals.ula_prefix
+check "status: missing values" "  USB Serial: [none]|  IPv6 Prefix: [none]|" "$(ids)"
+
 # ── startup script
 eval "$(grep -v '^\. ' files/etc/init.d/blue-merle-usb)"
 check "starts before GL's USB setup (04)" yes "$([ "$((1$START))" -lt 104 ] && echo yes)"

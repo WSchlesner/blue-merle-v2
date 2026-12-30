@@ -152,6 +152,10 @@ t_status() {
     run "status for the admin page" web status
     check "status reports the IMEI" "$(json imei1 < "$OUT")" "$F_IMEI1"
     check "status reports installed" "$(json installed < "$OUT")" true
+    run "status on the command line" bm status
+    expect "status lists the USB serial" grep -qF "USB Serial: $(usb)" "$OUT"
+    expect "status lists the IPv6 prefix" grep -qF "IPv6 Prefix: $(ula)" "$OUT"
+    check "status lists the USB and IPv6 options" "$(grep -cE 'rotate_(usb|ipv6):' "$OUT")" 2
 }
 
 t_clear_repeater() {

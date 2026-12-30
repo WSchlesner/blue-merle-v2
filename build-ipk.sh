@@ -6,7 +6,7 @@
 set -e
 
 PKG_NAME=blue-merle-v2
-PKG_VERSION=1.0.0
+PKG_VERSION=1.1.0
 BUILD_METHOD="${BUILD_METHOD:-Local}"
 ARCH=aarch64_cortex-a53
 
@@ -23,10 +23,10 @@ for _tool in ar tar install file; do
 done
 
 # The bundled touch daemon must be stripped (see README "Rebuilding the touch
-# daemon" — build with -s). An unstripped binary ships ~290 KB of debug
+# daemon" - build with -s). An unstripped binary ships ~290 KB of debug
 # symbols to the router for nothing.
 if file "$REPO/files/usr/bin/blue-merle-touch" | grep -q 'not stripped'; then
-    echo "ERROR: files/usr/bin/blue-merle-touch is unstripped — rebuild with 'gcc -s' or run aarch64 strip on it"
+    echo "ERROR: files/usr/bin/blue-merle-touch is unstripped - rebuild with 'gcc -s' or run aarch64 strip on it"
     exit 1
 fi
 
@@ -40,7 +40,11 @@ mkdir -p "$STAGING" "$CONTROL_DIR"
 install -d "$STAGING/lib/blue-merle"
 install -m 0644 "$REPO/files/lib/blue-merle/functions.sh"         "$STAGING/lib/blue-merle/functions.sh"
 install -m 0644 "$REPO/files/lib/blue-merle/imei_generate.lua"    "$STAGING/lib/blue-merle/imei_generate.lua"
+install -m 0644 "$REPO/files/lib/blue-merle/privacy.sh"           "$STAGING/lib/blue-merle/privacy.sh"
+install -m 0644 "$REPO/files/lib/blue-merle/prune_records.lua"    "$STAGING/lib/blue-merle/prune_records.lua"
+install -m 0644 "$REPO/files/lib/blue-merle/syslog.sh"    "$STAGING/lib/blue-merle/syslog.sh"
 install -m 0644 "$REPO/files/lib/blue-merle/luhn.lua"             "$STAGING/lib/blue-merle/luhn.lua"
+install -m 0644 "$REPO/files/lib/blue-merle/usb.sh"               "$STAGING/lib/blue-merle/usb.sh"
 
 install -d "$STAGING/usr/bin"
 install -m 0755 "$REPO/files/usr/bin/blue-merle"                  "$STAGING/usr/bin/blue-merle"
@@ -50,7 +54,9 @@ install -d "$STAGING/usr/libexec"
 install -m 0755 "$REPO/files/usr/libexec/blue-merle"              "$STAGING/usr/libexec/blue-merle"
 
 install -d "$STAGING/etc/init.d"
+install -m 0755 "$REPO/files/etc/init.d/blue-merle-usb"           "$STAGING/etc/init.d/blue-merle-usb"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-wireless"      "$STAGING/etc/init.d/blue-merle-wireless"
+install -m 0755 "$REPO/files/etc/init.d/blue-merle-radio-guard"   "$STAGING/etc/init.d/blue-merle-radio-guard"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-sim-swap"      "$STAGING/etc/init.d/blue-merle-sim-swap"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-volatile-macs" "$STAGING/etc/init.d/blue-merle-volatile-macs"
 install -m 0755 "$REPO/files/etc/init.d/blue-merle-touch"         "$STAGING/etc/init.d/blue-merle-touch"
@@ -95,7 +101,8 @@ Installed-Size: ${INSTALLED_SIZE}
 Description: Anonymity Enhancements for GL-iNet GL-E5800 Mudi 7
  blue-merle enhances anonymity and reduces forensic traceability of the
  GL-iNet GL-E5800 (Mudi 7) 5G mobile Wi-Fi router by randomizing IMEI,
- MAC addresses, SSID, hostname, and Wi-Fi password on every boot or on demand.
+ MAC addresses, SSID, hostname, and Wi-Fi password on every boot or on demand;
+ IMEIs change only when you ask.
 EOF
 
 # ── preinst ───────────────────────────────────────────────────────────────────
@@ -106,7 +113,7 @@ cat > "$CONTROL_DIR/preinst" <<'PREINST'
 
 _require_tty() {
     if [ ! -t 0 ]; then
-        echo "Non-interactive install — cannot confirm. Re-run 'opkg install' from an SSH shell."
+        echo "Non-interactive install - cannot confirm. Re-run 'opkg install' from an SSH shell."
         exit 1
     fi
 }
@@ -123,7 +130,7 @@ _abort_model() {
 
 _abort_version() {
     echo ""
-    echo "blue-merle v2 has been tested on GL-E5800 firmware 4.8.3 and 4.8.5 only."
+    echo "blue-merle v2 has been tested on GL-E5800 firmware 4.8.3, 4.8.5 and 4.10.x only."
     [ -f /etc/glversion ] && echo "Detected firmware: $(cat /etc/glversion)"
     echo "Newer firmware versions may have changed the AT interface or UCI layout."
     _require_tty
@@ -139,9 +146,9 @@ fi
 if [ -f /etc/glversion ]; then
     GL_VERSION="$(cat /etc/glversion)"
     case "$GL_VERSION" in
-        4.8.3|4.8.5)
+        4.8.3|4.8.5|4.10.*)
                 echo "Firmware $GL_VERSION confirmed supported." ;;
-        4.8.*)  echo "Firmware $GL_VERSION is newer than tested — probably compatible."
+        4.8.*)  echo "Firmware $GL_VERSION is newer than tested - probably compatible."
                 _abort_version ;;
         4.*)    echo "Firmware $GL_VERSION has not been tested with blue-merle v2."
                 _abort_version ;;
@@ -166,7 +173,9 @@ done
 uci -q commit wireless
 
 /etc/init.d/blue-merle-volatile-macs enable
+/etc/init.d/blue-merle-usb enable
 /etc/init.d/blue-merle-wireless enable
+/etc/init.d/blue-merle-radio-guard enable
 /etc/init.d/blue-merle-sim-swap enable
 
 # Touchscreen trigger: respect a preference saved by a previous install
@@ -191,7 +200,7 @@ cat > "$CONTROL_DIR/prerm" <<'PRERM'
 #!/bin/sh
 [ -n "${IPKG_INSTROOT}" ] && exit 0
 
-# Stop AND disable here, while the init scripts still exist — opkg deletes
+# Stop AND disable here, while the init scripts still exist - opkg deletes
 # package files before postrm runs, so doing either there is a no-op.
 /etc/init.d/blue-merle-touch stop 2>/dev/null
 /etc/init.d/blue-merle-wireless stop 2>/dev/null
@@ -199,11 +208,17 @@ cat > "$CONTROL_DIR/prerm" <<'PRERM'
 /etc/init.d/blue-merle-volatile-macs stop 2>/dev/null
 
 /etc/init.d/blue-merle-touch disable 2>/dev/null
+/etc/init.d/blue-merle-usb disable 2>/dev/null
 /etc/init.d/blue-merle-wireless disable 2>/dev/null
+/etc/init.d/blue-merle-radio-guard disable 2>/dev/null
 /etc/init.d/blue-merle-sim-swap disable 2>/dev/null
 /etc/init.d/blue-merle-volatile-macs disable 2>/dev/null
 
-[ -x /usr/bin/blue-merle ] && /usr/bin/blue-merle restore 2>/dev/null
+# On upgrade the identity must not change: restoring would transmit the
+# factory IMEIs. "$*" because the SDK build passes the word as $2.
+case " $* " in *" upgrade "*) exit 0 ;; esac
+
+[ -x /usr/bin/blue-merle ] && /usr/bin/blue-merle restore --keep-options 2>/dev/null
 exit 0
 PRERM
 
@@ -212,6 +227,9 @@ PRERM
 cat > "$CONTROL_DIR/postrm" <<'POSTRM'
 #!/bin/sh
 [ -n "${IPKG_INSTROOT}" ] && exit 0
+
+# Keep state (including a pending SIM swap) across upgrades.
+case " $* " in *" upgrade "*) exit 0 ;; esac
 
 for _radio in wifi0 wifi1 wifi2; do
     uci -q set "wireless.${_radio}.random_bssid=1" 2>/dev/null
@@ -224,7 +242,10 @@ rm -f /etc/rc.d/S*blue-merle* /etc/rc.d/K*blue-merle*
 
 rm -f /etc/blue-merle.last_imei_rotate \
       /etc/blue-merle.last_wireless_rotate \
-      /etc/blue-merle.sim-swap-pending
+      /etc/blue-merle.sim-swap-pending \
+      /etc/blue-merle.last_error \
+      /etc/blue-merle.guard_status \
+      /etc/blue-merle.guard_warning
 
 echo "blue-merle: uninstalled. Factory identity restored."
 exit 0
@@ -245,7 +266,7 @@ printf '2.0\n' > "$BUILD_DIR/debian-binary"
 
 # ── Build IPK (gzip-compressed tar) ──────────────────────────────────────────
 # This opkg uses the classic ipkg format: a gzip-compressed tar containing
-# ./debian-binary, ./control.tar.gz, and ./data.tar.gz — NOT a Debian ar archive.
+# ./debian-binary, ./control.tar.gz, and ./data.tar.gz - NOT a Debian ar archive.
 
 echo "  Creating IPK..."
 rm -f "$OUTPUT"
@@ -260,4 +281,4 @@ echo "==> ${OUTPUT} (${SIZE})"
 echo ""
 echo "Install on device:"
 echo "  scp -O '${OUTPUT}' root@192.168.8.1:/tmp/"
-echo "  ssh root@192.168.8.1 'opkg install --force-reinstall /tmp/$(basename "$OUTPUT")'"
+echo "  ssh root@192.168.8.1 'opkg install /tmp/$(basename "$OUTPUT")'"

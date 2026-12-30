@@ -1,0 +1,17 @@
+#!/bin/sh /etc/rc.common
+# blue-merle v2 - keeps the radio off early in startup
+#
+# Turns the radio off as soon as the modem answers when a SIM swap is
+# unfinished or airplane mode is on; GL would otherwise turn it on first.
+# Runs in the foreground so later services wait for it.
+
+. /lib/blue-merle/functions.sh
+
+START=16
+
+start() {
+    # The warning and status describe one startup only.
+    rm -f "$_GUARD_WARNING" "$_GUARD_STATUS"
+    [ -f /etc/blue-merle.sim-swap-pending ] || _airplane_mode_on || return 0
+    RADIO_GUARD
+}

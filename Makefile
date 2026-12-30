@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=blue-merle-v2
-PKG_VERSION:=1.0.0
+PKG_VERSION:=1.1.0
 PKG_RELEASE:=1
 
 PKG_MAINTAINER:=Blue Merle Contributors
@@ -19,10 +19,11 @@ endef
 define Package/blue-merle-v2/description
 	blue-merle enhances anonymity and reduces forensic traceability of the
 	GL-iNet GL-E5800 (Mudi 7) 5G mobile Wi-Fi router by randomizing IMEI,
-	MAC addresses, SSID, hostname, and Wi-Fi password on every boot or on demand.
+	MAC addresses, SSID, hostname, and Wi-Fi password on every boot or on demand;
+	IMEIs change only when you ask.
 endef
 
-# Local source package — no PKG_SOURCE tarball, so stage src/ into the
+# Local source package - no PKG_SOURCE tarball, so stage src/ into the
 # build dir ourselves before compiling the touchscreen daemon.
 define Build/Prepare
 	mkdir -p $(PKG_BUILD_DIR)
@@ -44,7 +45,11 @@ define Package/blue-merle-v2/install
 	$(INSTALL_DIR) $(1)/lib/blue-merle
 	$(INSTALL_DATA) ./files/lib/blue-merle/functions.sh        $(1)/lib/blue-merle/functions.sh
 	$(INSTALL_DATA) ./files/lib/blue-merle/imei_generate.lua   $(1)/lib/blue-merle/imei_generate.lua
+	$(INSTALL_DATA) ./files/lib/blue-merle/privacy.sh          $(1)/lib/blue-merle/privacy.sh
+	$(INSTALL_DATA) ./files/lib/blue-merle/prune_records.lua   $(1)/lib/blue-merle/prune_records.lua
+	$(INSTALL_DATA) ./files/lib/blue-merle/syslog.sh           $(1)/lib/blue-merle/syslog.sh
 	$(INSTALL_DATA) ./files/lib/blue-merle/luhn.lua            $(1)/lib/blue-merle/luhn.lua
+	$(INSTALL_DATA) ./files/lib/blue-merle/usb.sh              $(1)/lib/blue-merle/usb.sh
 
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) ./files/usr/bin/blue-merle                  $(1)/usr/bin/blue-merle
@@ -54,7 +59,9 @@ define Package/blue-merle-v2/install
 	$(INSTALL_BIN) ./files/usr/libexec/blue-merle              $(1)/usr/libexec/blue-merle
 
 	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-usb           $(1)/etc/init.d/blue-merle-usb
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-wireless      $(1)/etc/init.d/blue-merle-wireless
+	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-radio-guard   $(1)/etc/init.d/blue-merle-radio-guard
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-sim-swap      $(1)/etc/init.d/blue-merle-sim-swap
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-volatile-macs $(1)/etc/init.d/blue-merle-volatile-macs
 	$(INSTALL_BIN) ./files/etc/init.d/blue-merle-touch         $(1)/etc/init.d/blue-merle-touch
@@ -85,7 +92,7 @@ define Package/blue-merle-v2/preinst
 
 _require_tty() {
 	if [ ! -t 0 ]; then
-		echo "Non-interactive install — cannot confirm. Re-run 'opkg install' from an SSH shell."
+		echo "Non-interactive install - cannot confirm. Re-run 'opkg install' from an SSH shell."
 		exit 1
 	fi
 }
@@ -107,7 +114,7 @@ _abort_model() {
 
 _abort_version() {
 	echo ""
-	echo "blue-merle v2 has been tested on GL-E5800 firmware 4.8.3 and 4.8.5 only."
+	echo "blue-merle v2 has been tested on GL-E5800 firmware 4.8.3, 4.8.5 and 4.10.x only."
 	if [ -f /etc/glversion ]; then
 		echo "Detected firmware: $$(cat /etc/glversion)"
 	fi
@@ -130,11 +137,11 @@ fi
 if [ -f /etc/glversion ]; then
 	GL_VERSION="$$(cat /etc/glversion)"
 	case "$$GL_VERSION" in
-		4.8.3|4.8.5)
+		4.8.3|4.8.5|4.10.*)
 			echo "Firmware $$GL_VERSION confirmed supported."
 			;;
 		4.8.*)
-			echo "Firmware $$GL_VERSION is newer than tested — probably compatible."
+			echo "Firmware $$GL_VERSION is newer than tested - probably compatible."
 			_abort_version
 			;;
 		4.*)
@@ -158,7 +165,7 @@ define Package/blue-merle-v2/postinst
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 
-# Disable GL-iNet's BSSID randomization — blue-merle owns MAC rotation.
+# Disable GL-iNet's BSSID randomization - blue-merle owns MAC rotation.
 for _radio in wifi0 wifi1 wifi2; do
 	uci -q set "wireless.$${_radio}.random_bssid=0" 2>/dev/null
 done
@@ -166,7 +173,9 @@ uci -q commit wireless
 
 # Enable all blue-merle init.d services.
 /etc/init.d/blue-merle-volatile-macs enable
+/etc/init.d/blue-merle-usb enable
 /etc/init.d/blue-merle-wireless enable
+/etc/init.d/blue-merle-radio-guard enable
 /etc/init.d/blue-merle-sim-swap enable
 
 # Touchscreen trigger: respect a preference saved by a previous install
@@ -182,7 +191,7 @@ fi
 # Restart gl_clients against the now-tmpfs-backed database directory.
 [ -x /etc/init.d/gl_clients ] && /etc/init.d/gl_clients start 2>/dev/null
 
-# Capture factory state (idempotent — safe to run on reinstall).
+# Capture factory state (idempotent - safe to run on reinstall).
 /usr/bin/blue-merle install
 
 echo "blue-merle: installation complete. Rotate identity via: blue-merle rotate"
@@ -193,7 +202,7 @@ define Package/blue-merle-v2/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 
-# Stop AND disable while the init scripts still exist — opkg deletes
+# Stop AND disable while the init scripts still exist - opkg deletes
 # package files before postrm runs, so doing either there is a no-op.
 /etc/init.d/blue-merle-touch stop 2>/dev/null
 /etc/init.d/blue-merle-wireless stop 2>/dev/null
@@ -201,12 +210,18 @@ define Package/blue-merle-v2/prerm
 /etc/init.d/blue-merle-volatile-macs stop 2>/dev/null
 
 /etc/init.d/blue-merle-touch disable 2>/dev/null
+/etc/init.d/blue-merle-usb disable 2>/dev/null
 /etc/init.d/blue-merle-wireless disable 2>/dev/null
+/etc/init.d/blue-merle-radio-guard disable 2>/dev/null
 /etc/init.d/blue-merle-sim-swap disable 2>/dev/null
 /etc/init.d/blue-merle-volatile-macs disable 2>/dev/null
 
+# On upgrade the identity must not change: restoring would transmit the
+# factory IMEIs. "$$*" because this runs sourced, with the word as $$2.
+case " $$* " in *" upgrade "*) exit 0 ;; esac
+
 # Restore factory IMEIs, MACs, SSIDs, and hostname while the binary still exists.
-[ -x /usr/bin/blue-merle ] && /usr/bin/blue-merle restore 2>/dev/null
+[ -x /usr/bin/blue-merle ] && /usr/bin/blue-merle restore --keep-options 2>/dev/null
 
 exit 0
 endef
@@ -214,6 +229,9 @@ endef
 define Package/blue-merle-v2/postrm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
+
+# Keep state (including a pending SIM swap) across upgrades.
+case " $$* " in *" upgrade "*) exit 0 ;; esac
 
 # Re-enable GL-iNet's BSSID randomization now that blue-merle is removed.
 for _radio in wifi0 wifi1 wifi2; do
@@ -228,7 +246,10 @@ rm -f /etc/rc.d/S*blue-merle* /etc/rc.d/K*blue-merle*
 # Clean up runtime state files.
 rm -f /etc/blue-merle.last_imei_rotate \
       /etc/blue-merle.last_wireless_rotate \
-      /etc/blue-merle.sim-swap-pending
+      /etc/blue-merle.sim-swap-pending \
+      /etc/blue-merle.last_error \
+      /etc/blue-merle.guard_status \
+      /etc/blue-merle.guard_warning
 
 echo "blue-merle: uninstalled. Factory identity restored."
 exit 0

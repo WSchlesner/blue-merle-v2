@@ -1,5 +1,5 @@
 #!/usr/bin/env lua
--- blue-merle v2: IMEI generator — replaces v1's imei_generate.py
+-- blue-merle v2: IMEI generator - replaces v1's imei_generate.py
 -- Usage:
 --   lua imei_generate.lua                       → random IMEI using TAC pool
 --   lua imei_generate.lua random                → same as above
@@ -22,7 +22,7 @@ local luhn = require("luhn")
 
 local TAC_POOL_PATH = os.getenv("BLUE_MERLE_TAC_POOL") or "/usr/share/blue-merle/tac_pool.json"
 
--- Minimal JSON array scanner — extracts "tac" string values without a full JSON library.
+-- Minimal JSON array scanner - extracts "tac" string values without a full JSON library.
 -- Returns a table of TAC strings, or an empty table on failure.
 local function load_tac_pool(path)
     local tacs = {}
@@ -67,7 +67,7 @@ local function djb2_seed(s)
 end
 
 -- Deterministic IMEI (SIM-stable): derive from the SIM's IMSI.
--- Same IMSI always produces the same IMEI — matching v1's -d flag behaviour.
+-- Same IMSI always produces the same IMEI - matching v1's -d flag behaviour.
 -- $1 = 15-digit IMSI string.
 local function gen_imei_deterministic(pool, imsi)
     if not imsi or #imsi < 6 then

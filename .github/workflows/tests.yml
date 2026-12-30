@@ -1,0 +1,33 @@
+# Syntax checks, unit tests and the fake-router run (tests/ci.sh), and a rebuild
+# of the touch program. Both build workflows call this first, and build or
+# release only if it passes.
+name: Tests
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Run tests/ci.sh in Alpine
+        run: docker run --rm -v "$PWD:/r:ro" alpine:3.20 sh /r/tests/ci.sh
+
+  touch-program:
+    name: Touch program matches its source
+    # An arm64 runner: the program is rebuilt natively for the router's CPU.
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Rebuild and compare
+        run: docker run --rm -v "$PWD:/r:ro" alpine:3.20 sh /r/tests/verify_touch.sh

@@ -159,6 +159,16 @@ FRAMES = [
         ("Recommended: Change location",   11, DIM,  12),
         ("between SIM Swaps",              11, DIM,   4),
     ]),
+    ("confirm",   "SIM Swap?",    AMBER,  [
+        ("Starting in 5 seconds",          14, GRAY, 14),
+        ("The Mudi will power off",        14, GRAY,  6),
+        ("Tap anywhere to cancel",         16, WHITE, 24),
+    ]),
+    ("cancelled", "Cancelled",    GREEN,  [
+        ("SIM swap cancelled.",            14, GRAY, 14),
+        ("Nothing was changed.",           14, GRAY,  6),
+        ("Returning to home screen...",    11, DIM,  12),
+    ]),
     ("restoring", "Restoring...", PURPLE, [
         ("Factory IMEIs",                  14, GRAY, 14),
         ("MAC Addresses",                  14, GRAY,  6),
@@ -169,9 +179,9 @@ FRAMES = [
     ("error",     "Error",        RED,    [
         ("Operation failed.",              14, GRAY, 14),
         ("RF left OFF for privacy.",       14, GRAY,  6),
-        ("logread | grep blue-merle",      11, DIM,  10),
+        ("See the Blue Merle admin page",  11, DIM,  10),
     ]),
-    # warning — soft failure: IMEIs were written but the modem did not
+    # warning - soft failure: IMEIs were written but the modem did not
     # re-register within the timeout; it keeps retrying in the background.
     ("warning",   "Warning",      ORANGE, [
         ("Modem did not re-register.",     14, GRAY, 14),

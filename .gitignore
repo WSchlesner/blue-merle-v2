@@ -3,7 +3,7 @@
 # during development. Not redistributed via GitHub.
 development-files/
 
-# screens/previews/ is committed — the PNGs are embedded in the README.
+# screens/previews/ is committed - the PNGs are embedded in the README.
 
 # --- Editor & OS junk ---
 .DS_Store

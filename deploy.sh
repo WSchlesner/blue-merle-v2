@@ -12,9 +12,7 @@ ssh "$HOST" 'mkdir -p /lib/blue-merle /usr/bin /usr/libexec /usr/share/blue-merl
     /usr/share/luci/menu.d /usr/share/rpcd/acl.d /www/luci-static/resources/view'
 
 # Library files (-O forces legacy SCP protocol; OpenWrt busybox sshd needs it)
-scp -O "$REPO/files/lib/blue-merle/functions.sh"      "$HOST:/lib/blue-merle/functions.sh"
-scp -O "$REPO/files/lib/blue-merle/imei_generate.lua" "$HOST:/lib/blue-merle/imei_generate.lua"
-scp -O "$REPO/files/lib/blue-merle/luhn.lua"          "$HOST:/lib/blue-merle/luhn.lua"
+scp -O "$REPO"/files/lib/blue-merle/* "$HOST:/lib/blue-merle/"
 
 # CLI
 scp -O "$REPO/files/usr/bin/blue-merle"       "$HOST:/usr/bin/blue-merle"
@@ -22,18 +20,17 @@ scp -O "$REPO/files/usr/bin/blue-merle-touch" "$HOST:/usr/bin/blue-merle-touch"
 ssh "$HOST" 'chmod +x /usr/bin/blue-merle /usr/bin/blue-merle-touch'
 
 # init.d services
+scp -O "$REPO/files/etc/init.d/blue-merle-usb"           "$HOST:/etc/init.d/blue-merle-usb"
+scp -O "$REPO/files/etc/init.d/blue-merle-radio-guard"   "$HOST:/etc/init.d/blue-merle-radio-guard"
 scp -O "$REPO/files/etc/init.d/blue-merle-wireless"      "$HOST:/etc/init.d/blue-merle-wireless"
 scp -O "$REPO/files/etc/init.d/blue-merle-sim-swap"      "$HOST:/etc/init.d/blue-merle-sim-swap"
 scp -O "$REPO/files/etc/init.d/blue-merle-volatile-macs" "$HOST:/etc/init.d/blue-merle-volatile-macs"
 scp -O "$REPO/files/etc/init.d/blue-merle-touch"         "$HOST:/etc/init.d/blue-merle-touch"
-ssh "$HOST" 'chmod +x /etc/init.d/blue-merle-wireless /etc/init.d/blue-merle-sim-swap \
-        /etc/init.d/blue-merle-volatile-macs /etc/init.d/blue-merle-touch \
-    && rm -f /etc/rc.d/S*blue-merle-wireless /etc/rc.d/S*blue-merle-sim-swap \
-        /etc/rc.d/S*blue-merle-volatile-macs /etc/rc.d/S*blue-merle-touch \
-    && /etc/init.d/blue-merle-wireless enable \
-    && /etc/init.d/blue-merle-sim-swap enable \
-    && /etc/init.d/blue-merle-volatile-macs enable \
-    && /etc/init.d/blue-merle-touch enable'
+ssh "$HOST" 'for s in usb radio-guard wireless sim-swap volatile-macs touch; do
+    chmod +x /etc/init.d/blue-merle-$s
+    rm -f /etc/rc.d/S*blue-merle-$s
+    /etc/init.d/blue-merle-$s enable
+done'
 
 # Data pools and splash frames
 scp -O "$REPO/files/usr/share/blue-merle/tac_pool.json" "$HOST:/usr/share/blue-merle/tac_pool.json"
@@ -41,7 +38,7 @@ scp -O "$REPO/files/usr/share/blue-merle/oui_pool.json" "$HOST:/usr/share/blue-m
 ssh "$HOST" 'mkdir -p /usr/share/blue-merle/screens'
 scp -O "$REPO/files/usr/share/blue-merle/screens/"*.rgb565 "$HOST:/usr/share/blue-merle/screens/"
 
-# LuCI Phase 3 — modern LuCI2 JS view
+# LuCI2 JS view
 # Remove old Lua/HTM approach if it was previously deployed
 ssh "$HOST" 'rm -f /usr/lib/lua/luci/controller/blue_merle.lua \
     /usr/lib/lua/luci/view/blue_merle/index.htm \

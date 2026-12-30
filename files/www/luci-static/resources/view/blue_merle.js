@@ -41,7 +41,7 @@ return view.extend({
         var st  = data[0] || {};
         var log = (data[1] || '').trim();
 
-        // The backend prints '---' for absent values — normalize to '' so
+        // The backend prints '---' for absent values - normalize to '' so
         // empty-checks and rotated-highlighting work on plain truthiness.
         Object.keys(st).forEach(function(k) {
             if (st[k] === '---') st[k] = '';
@@ -55,6 +55,20 @@ return view.extend({
             noticeEl.className = isError ? 'alert-message error' : 'alert-message warning';
             noticeEl.textContent = msg;
             noticeEl.style.display = '';
+        }
+
+        // The Mudi restarts its local network during some of these operations, and
+        // a reload sent over a dead connection hangs. Reload once it answers.
+        function reloadWhenReachable() {
+            var probe = function() {
+                var abort = new AbortController();
+                var timer = setTimeout(function() { abort.abort(); }, 3000);
+                fetch(window.location.href, { cache: 'no-store', signal: abort.signal })
+                    .then(function() { clearTimeout(timer); window.location.reload(); })
+                    .catch(function() { clearTimeout(timer); setTimeout(probe, 2000); });
+            };
+            noticeEl.textContent = 'Waiting for the Mudi to answer…';
+            probe();
         }
 
         function startCountdown(prefix, seconds) {
@@ -71,13 +85,13 @@ return view.extend({
                 if (remaining <= 0) {
                     clearInterval(countdownTimer);
                     countdownTimer = null;
-                    window.location.reload();
+                    reloadWhenReachable();
                 } else { tick(); }
             }, 1000);
         }
 
         function handleRotateImeis() {
-            startCountdown('Rotation started — allow 30–150 s for modem RF cycle.', 150);
+            startCountdown('Rotation started - allow 30–150 s for modem RF cycle.', 150);
             exec('rotate').catch(function(e) {
                 if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
                 showNotice('Error: ' + e.message, true);
@@ -85,7 +99,7 @@ return view.extend({
         }
 
         function handleRotateWireless() {
-            startCountdown('Wireless rotation started — applying new MACs/SSIDs…', 20);
+            startCountdown('Rotating Wireless/System identifiers…', 20);
             exec('rotate_wireless').catch(function(e) {
                 if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
                 showNotice('Error: ' + e.message, true);
@@ -93,7 +107,7 @@ return view.extend({
         }
 
         function handleRestore() {
-            if (!window.confirm('Restore all factory values?\nThis will reveal your real device identity.'))
+            if (!window.confirm('Restore all factory values?\nThis will reveal your real device identity and turn off randomization on boot.'))
                 return;
             startCountdown('Restore started.', 150);
             exec('restore').catch(function(e) {
@@ -108,7 +122,7 @@ return view.extend({
             if (!window.confirm('Confirm again: the device will shut down now.\n\nWhile it is off: swap the SIM(s). On the next boot the final IMEIs are written automatically before the modem attaches.'))
                 return;
             exec('sim_swap').then(function() {
-                showNotice('SIM swap started — the device is powering off. Swap SIM(s), then power back on.', false);
+                showNotice('SIM swap started - the device is powering off. Swap SIM(s), then power back on.', false);
             }).catch(function(e) {
                 showNotice('Error: ' + e.message, true);
             });
@@ -127,22 +141,32 @@ return view.extend({
         // cur can be a string or a pre-built Element (for async fields like IMSI)
         function row(label, cur, fac) {
             var curStr = typeof cur === 'string' ? cur : null;
-            var isRotated = curStr && fac && fac !== '—' && curStr !== fac;
+            var isRotated = curStr && fac && fac !== '-' && curStr !== fac;
             return E('tr', {}, [
                 E('td', { 'style': 'width:220px;padding:6px 8px;font-weight:bold' }, [ label ]),
                 E('td', { 'style': 'padding:6px 8px;font-family:monospace' +
                     (isRotated ? ';color:#1a7f3c;font-weight:bold' : '') },
-                    curStr !== null ? [ curStr || '—' ] : [ cur ]),
+                    curStr !== null ? [ curStr || '-' ] : [ cur ]),
                 E('td', { 'style': 'padding:6px 8px;font-family:monospace;color:#888' },
-                    [ fac && fac !== '—' ? fac : '' ])
+                    [ fac && fac !== '-' ? fac : '' ])
+            ]);
+        }
+
+        // The USB serial may wait for a restart; the IPv6 prefix applies at once.
+        var usbWaiting = st.usb_live && st.usb_serial && st.usb_live !== st.usb_serial;
+        function systemValue(cur, fac, waiting) {
+            var rotated = fac && fac !== '---' && cur !== fac;
+            return E('span', { 'style': rotated ? 'color:#1a7f3c;font-weight:bold' : '' }, [
+                cur || '-',
+                waiting ? E('div', { 'style': 'font-size:.82em;font-weight:normal;color:var(--text-color-medium)' }, [ 'Takes effect after a restart' ]) : ''
             ]);
         }
 
         function passwordRow(label, cur, fac) {
-            var isRotated = fac && fac !== '—' && cur && cur !== fac;
-            var hasCur = cur && cur !== '—';
-            var hasFac = fac && fac !== '—';
-            var curMasked = hasCur ? '•'.repeat(cur.length) : '—';
+            var isRotated = fac && fac !== '-' && cur && cur !== fac;
+            var hasCur = cur && cur !== '-';
+            var hasFac = fac && fac !== '-';
+            var curMasked = hasCur ? '•'.repeat(cur.length) : '-';
             var curShowing = false;
             var curEl = E('span', { 'style': 'font-family:monospace' +
                 (isRotated ? ';color:#1a7f3c;font-weight:bold' : '') }, [ curMasked ]);
@@ -177,6 +201,7 @@ return view.extend({
         var wirelessSavedEl = E('span', { 'style': 'font-size:.82em;color:#1a7f3c;font-weight:normal' }, []);
         var imeiSavedEl     = E('span', { 'style': 'font-size:.82em;color:#1a7f3c;font-weight:normal' }, []);
         var touchSavedEl    = E('span', { 'style': 'font-size:.82em;color:#1a7f3c;font-weight:normal' }, []);
+        var privacySavedEl  = E('span', { 'style': 'font-size:.82em;color:#1a7f3c;font-weight:normal' }, []);
         function flashSaved(el) {
             el.textContent = 'Saved ✓';
             setTimeout(function() { el.textContent = ''; }, 1500);
@@ -214,6 +239,20 @@ return view.extend({
                 [ rb, label ]);
         }
 
+        // options: [ [ value, label ], ... ]
+        function privacySelect(key, current, options) {
+            var sel = E('select', {
+                'style': 'margin-left:8px',
+                'change': function() {
+                    fs.exec(cmd, [ 'set:' + key + '=' + sel.value ])
+                        .then(function() { flashSaved(privacySavedEl); })
+                        .catch(function(e) { console.error('set option failed:', e.message); });
+                }
+            }, options.map(function(o) { return E('option', { 'value': o[0] }, [ o[1] ]); }));
+            sel.value = current;
+            return sel;
+        }
+
         // ── Section wrapper ───────────────────────────────────────────────────
 
         function section(title, children) {
@@ -227,7 +266,8 @@ return view.extend({
         var imsi2El = E('span', { 'id': 'bm-imsi2', 'style': 'color:#aaa' }, [ 'Loading…' ]);
         var net1El  = E('span', { 'id': 'bm-net1',  'style': 'color:#aaa' }, [ 'Loading…' ]);
         var net2El  = E('span', { 'id': 'bm-net2',  'style': 'color:#aaa' }, [ 'Loading…' ]);
-        var netInfoEl = E('span', {}, []);
+        var sig1El  = E('span', { 'id': 'bm-sig1',  'style': 'color:#aaa' }, [ 'Loading…' ]);
+        var sig2El  = E('span', { 'id': 'bm-sig2',  'style': 'color:#aaa' }, [ 'Loading…' ]);
 
         function netColor(reg) {
             if (/^registered/.test(reg)) return '#1a7f3c';
@@ -267,7 +307,7 @@ return view.extend({
                 }
                 if (!luhnValid(v)) {
                     inp.style.borderColor = '#c00';
-                    errEl.textContent = 'Invalid — Luhn checksum failed';
+                    errEl.textContent = 'Invalid - Luhn checksum failed';
                     errEl.style.display = '';
                     return false;
                 }
@@ -323,11 +363,29 @@ return view.extend({
         var modeDesc2El = E('div', { 'style': 'color:#888;font-size:.85em;margin-bottom:10px' }, [ modeDesc(mode2) ]);
 
         var page = E('div', { 'class': 'cbi-map' }, [
-            E('h2', {}, [ 'Blue Merle — Identity Randomization' ]),
+            E('h2', {}, [ 'Blue Merle - Identity Randomization' ]),
             noticeEl,
+            // Radios off on purpose: not a failure, and no recovery steps.
+            st.radio === 'off' && st.airplane === '1' && !st.last_error ?
+            E('div', { 'class': 'alert-message notice', 'style': 'margin-bottom:1em' }, [
+                'Airplane mode is on, so the radios are off.'
+            ]) : st.radio === 'off' ? E('div', { 'class': 'alert-message error', 'style': 'margin-bottom:1em' }, [
+                E('strong', {}, [ 'The radios are OFF. ' ]),
+                'The Mudi will not connect. ',
+                st.last_error ? 'Last error: ' + st.last_error + '. ' : '',
+                'To recover, use Rotate IMEIs (new identity) or Restore Factory below. ' +
+                'If there is still no data, restart the Mudi.'
+            ]) : E('span'),
+            st.swap_pending === '1' ? E('div', { 'class': 'alert-message warning', 'style': 'margin-bottom:1em' }, [
+                'A SIM swap is unfinished. It is retried the next time the Mudi starts.'
+            ]) : E('span'),
+
+            st.warning ? E('div', { 'class': 'alert-message warning', 'style': 'margin-bottom:1em' }, [
+                st.warning
+            ]) : E('span'),
 
             !st.installed ? E('div', { 'class': 'alert-message error', 'style': 'margin-bottom:1em' }, [
-                'Factory state not captured — run ',
+                'Factory state not captured - run ',
                 E('code', {}, [ 'blue-merle install' ]),
                 ' over SSH before using this page.'
             ]) : E('span'),
@@ -344,7 +402,7 @@ return view.extend({
                         E('tr', {}, [ E('td', { 'colspan': '3', 'style': 'padding:6px 8px 2px;font-size:.82em;font-weight:700;color:var(--text-color-high)' }, [ 'SIM Slot 1' ]) ]),
                         E('tr', {}, [
                             E('td', { 'style': 'padding:1px 8px;color:var(--text-color-medium);font-size:.82em' }, [ 'IMEI' ]),
-                            E('td', { 'style': 'padding:1px 8px;font-family:monospace' + (st.imei1 && st.factory_i1 && st.factory_i1 !== '---' && st.imei1 !== st.factory_i1 ? ';color:#1a7f3c;font-weight:bold' : '') }, [ st.imei1 || '—' ]),
+                            E('td', { 'style': 'padding:1px 8px;font-family:monospace' + (st.imei1 && st.factory_i1 && st.factory_i1 !== '---' && st.imei1 !== st.factory_i1 ? ';color:#1a7f3c;font-weight:bold' : '') }, [ st.imei1 || '-' ]),
                             E('td', { 'style': 'padding:1px 8px;font-family:monospace;color:var(--text-color-medium)' }, [ st.factory_i1 && st.factory_i1 !== '---' ? st.factory_i1 : '' ])
                         ]),
                         E('tr', {}, [
@@ -352,13 +410,17 @@ return view.extend({
                             E('td', { 'style': 'padding:1px 8px;font-family:monospace', 'colspan': '2' }, [ imsi1El ])
                         ]),
                         E('tr', {}, [
-                            E('td', { 'style': 'padding:1px 8px 8px;color:var(--text-color-medium);font-size:.82em' }, [ 'Network' ]),
-                            E('td', { 'style': 'padding:1px 8px 8px', 'colspan': '2' }, [ net1El ])
+                            E('td', { 'style': 'padding:1px 8px;color:var(--text-color-medium);font-size:.82em' }, [ 'Network' ]),
+                            E('td', { 'style': 'padding:1px 8px', 'colspan': '2' }, [ net1El ])
+                        ]),
+                        E('tr', {}, [
+                            E('td', { 'style': 'padding:1px 8px 8px;color:var(--text-color-medium);font-size:.82em' }, [ 'Signal' ]),
+                            E('td', { 'style': 'padding:1px 8px 8px', 'colspan': '2' }, [ sig1El ])
                         ]),
                         E('tr', {}, [ E('td', { 'colspan': '3', 'style': 'padding:8px 8px 2px;font-size:.82em;font-weight:700;color:var(--text-color-high);border-top:1px solid var(--border-color-high)' }, [ 'SIM Slot 2 / eSIM' ]) ]),
                         E('tr', {}, [
                             E('td', { 'style': 'padding:1px 8px;color:var(--text-color-medium);font-size:.82em' }, [ 'IMEI' ]),
-                            E('td', { 'style': 'padding:1px 8px;font-family:monospace' + (st.imei2 && st.factory_i2 && st.factory_i2 !== '---' && st.imei2 !== st.factory_i2 ? ';color:#1a7f3c;font-weight:bold' : '') }, [ st.imei2 || '—' ]),
+                            E('td', { 'style': 'padding:1px 8px;font-family:monospace' + (st.imei2 && st.factory_i2 && st.factory_i2 !== '---' && st.imei2 !== st.factory_i2 ? ';color:#1a7f3c;font-weight:bold' : '') }, [ st.imei2 || '-' ]),
                             E('td', { 'style': 'padding:1px 8px;font-family:monospace;color:var(--text-color-medium)' }, [ st.factory_i2 && st.factory_i2 !== '---' ? st.factory_i2 : '' ])
                         ]),
                         E('tr', {}, [
@@ -366,12 +428,15 @@ return view.extend({
                             E('td', { 'style': 'padding:1px 8px;font-family:monospace', 'colspan': '2' }, [ imsi2El ])
                         ]),
                         E('tr', {}, [
-                            E('td', { 'style': 'padding:1px 8px 6px;color:var(--text-color-medium);font-size:.82em' }, [ 'Network' ]),
-                            E('td', { 'style': 'padding:1px 8px 6px', 'colspan': '2' }, [ net2El ])
+                            E('td', { 'style': 'padding:1px 8px;color:var(--text-color-medium);font-size:.82em' }, [ 'Network' ]),
+                            E('td', { 'style': 'padding:1px 8px', 'colspan': '2' }, [ net2El ])
+                        ]),
+                        E('tr', {}, [
+                            E('td', { 'style': 'padding:1px 8px 6px;color:var(--text-color-medium);font-size:.82em' }, [ 'Signal' ]),
+                            E('td', { 'style': 'padding:1px 8px 6px', 'colspan': '2' }, [ sig2El ])
                         ])
                     ])
-                ]),
-                E('div', { 'style': 'padding:4px 8px 0;color:var(--text-color-medium);font-size:.82em' }, [ netInfoEl ])
+                ])
             ]),
 
             // ── Wireless/System Identity ───────────────────────────────────────
@@ -388,7 +453,10 @@ return view.extend({
                         row('2.4 GHz Guest BSSID', st.mac_guest2g, st.factory_mac_guest2g),
                         row('5 GHz Guest BSSID', st.mac_guest5g, st.factory_mac_guest5g),
                         row('6 GHz Guest BSSID', st.mac_guest6g, st.factory_mac_guest6g),
+                        row('LAN MAC', st.mac_lan, st.factory_mac_lan),
                         row('Hostname', st.hostname, st.factory_host),
+                        row('USB Serial', systemValue(st.usb_serial, st.factory_usb, usbWaiting), st.factory_usb),
+                        row('IPv6 Local Prefix', systemValue(st.ula, st.factory_ula, false), st.factory_ula),
                         passwordRow('Main WiFi Password', st.wifi2g_key, st.factory_wifi2g_key),
                         passwordRow('Guest WiFi Password', st.guest2g_key, st.factory_guest2g_key)
                     ])
@@ -408,7 +476,9 @@ return view.extend({
                     checkbox('Rotate BSSIDs / MACs',    'randomize_mac',      st.opt_mac      !== '0'),
                     checkbox('Rotate SSID & Guest SSID', 'randomize_ssid',    st.opt_ssid     !== '0'),
                     checkbox('Rotate WiFi Password',     'randomize_password', st.opt_password !== '0'),
-                    checkbox('Rotate Hostname',          'randomize_hostname', st.opt_hostname !== '0')
+                    checkbox('Rotate Hostname',          'randomize_hostname', st.opt_hostname !== '0'),
+                    checkbox('Rotate USB Serial',        'rotate_usb',         st.opt_usb      !== '0'),
+                    checkbox('Rotate IPv6 Prefix',       'rotate_ipv6',        st.opt_ipv6     !== '0')
                 ]),
                 E('div', { 'style': 'font-size:.85em;font-weight:600;color:var(--text-color-high);border-bottom:1px solid var(--border-color-high);padding-bottom:3px;margin-bottom:8px;margin-top:12px;display:flex;align-items:center;justify-content:space-between' }, [ 'IMEI Rotation', imeiSavedEl ]),
                 E('div', { 'style': 'font-size:.82em;font-weight:600;color:var(--text-color-medium);margin-bottom:4px' }, [ 'SIM Slot 1' ]),
@@ -452,7 +522,29 @@ return view.extend({
                     checkbox('Enable clock long-press to trigger SIM swap', 'touch_enabled', st.touch_enabled === '1', touchSavedEl)
                 ]),
                 E('div', { 'style': 'color:var(--text-color-medium);font-size:.82em;padding-left:1.5em' }, [
-                    'Hold the clock (top-left of screen) for 2 seconds to initiate a SIM swap.'
+                    'Hold the clock (top-left of screen) for 2 seconds. A SIM swap then starts in 5 seconds unless you tap the screen to cancel.'
+                ]),
+                E('div', { 'style': 'font-size:.85em;font-weight:600;color:var(--text-color-high);border-bottom:1px solid var(--border-color-high);padding-bottom:3px;margin-bottom:8px;margin-top:12px;display:flex;align-items:center;justify-content:space-between' }, [ 'Privacy & Logging', privacySavedEl ]),
+                E('div', { 'style': 'margin-bottom:8px' }, [ 'Blue-Merle log level', privacySelect('log_level', st.log_level || 'min', [
+                    [ 'none', 'No Logs' ], [ 'min', 'Min Logs' ], [ 'verbose', 'Verbose Logs' ]
+                ]) ]),
+                E('div', { 'style': 'margin-bottom:4px' }, [ 'System log', privacySelect('syslog_store', st.syslog_store || 'memory', [
+                    [ 'memory', 'Keep in memory only' ],
+                    [ 'storage', 'Keep on storage, identifiers cleaned' ]
+                ]) ]),
+                E('div', { 'style': 'color:var(--text-color-medium);font-size:.82em;padding-left:1.5em;margin-bottom:8px' }, [
+                    'In memory, the log is lost at every restart and is emptied on IMEI rotation, SIM swap and Restore Factory. Choose storage while reproducing a problem.'
+                ]),
+                E('div', { 'style': 'margin-bottom:8px' }, [ 'Forget saved repeater networks', privacySelect('clear_repeater', st.opt_clear_repeater || 'off', [
+                    [ 'off', 'Off' ],
+                    [ 'identity', 'On IMEI rotation and SIM swap' ],
+                    [ 'all', 'On every rotation, including at startup' ]
+                ]) ]),
+                E('div', { 'style': 'display:flex;flex-direction:column;gap:2px' }, [
+                    checkbox('Forget records of SIMs not inserted (APN, PIN) on IMEI rotation and SIM swap', 'clear_sim_records', st.opt_clear_sim === '1', privacySavedEl)
+                ]),
+                E('div', { 'style': 'color:var(--text-color-medium);font-size:.82em;padding-left:1.5em' }, [
+                    '"Every rotation" includes Wireless/System rotation; with "Randomize identity on boot" on, the network is forgotten at each startup. A disabled eSIM profile counts as not inserted. Restore Factory always clears saved networks and SIM records. No log level records IMEIs or other identifiers.'
                 ])
             ]),
 
@@ -460,13 +552,13 @@ return view.extend({
             section('Actions', [
                 E('dl', { 'style': 'margin:0 0 .75em;color:var(--text-color-medium);font-size:.9em;display:grid;grid-template-columns:auto 1fr;gap:2px 8px' }, [
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate IMEIs' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— writes new IMEIs using the selected mode and cycles modem RF for re-registration.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '- writes new IMEIs using the selected mode and cycles modem RF for re-registration.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Rotate Wireless/System' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— immediately applies new MACs, SSIDs, hostname, and password per the checked options.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '- immediately applies new MACs, SSIDs, hostname, and password per the checked options. A new USB serial applies at once if nothing is plugged into USB, otherwise after a restart. A new IPv6 prefix applies at once.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'SIM Swap' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— writes throwaway IMEIs and powers the device off; swap SIM(s) while off, final IMEIs are written on next boot.' ]),
+                    E('dd', { 'style': 'margin:0' }, [ '- writes throwaway IMEIs and powers the device off; swap SIM(s) while off, final IMEIs are written on next boot.' ]),
                     E('dt', { 'style': 'font-weight:600;white-space:nowrap;color:var(--text-color-high)' }, [ 'Restore Factory' ]),
-                    E('dd', { 'style': 'margin:0' }, [ '— returns all identity values to factory state.' ])
+                    E('dd', { 'style': 'margin:0' }, [ '- returns all identity values to factory state, forgets saved repeater networks and other SIMs, and cleans the logs.' ])
                 ]),
                 E('div', {}, [
                     E('button', {
@@ -498,10 +590,14 @@ return view.extend({
                         E('span', { 'style': 'font-family:monospace' }, [ st.last_wireless_rotate || 'Never' ])
                     ])
                 ])
-            ])
+            ]),
+
+            E('div', { 'style': 'text-align:center;color:var(--text-color-medium);font-size:.82em;margin-top:1em' },
+                [ 'Blue Merle v2 - version ' + (st.version || 'unknown') ])
         ].concat(log ? [
             // ── Last command log ──────────────────────────────────────────────
-            section('Last Command Log', [
+            E('details', { 'style': 'margin-top:1em' }, [
+                E('summary', { 'style': 'cursor:pointer' }, [ 'Last command log' ]),
                 E('pre', { 'style': 'background:#f4f4f4;padding:10px;font-size:11px;overflow-x:auto;' +
                     'border:1px solid #ddd;border-radius:3px;margin:0;white-space:pre-wrap' }, [ log ])
             ])
@@ -530,7 +626,7 @@ return view.extend({
             });
         });
 
-        // Populate IMSI + network state asynchronously — these are slow AT reads
+        // Populate IMSI + network state asynchronously - these are slow AT reads
         exec('imsi').then(function(out) {
             var r;
             try { r = JSON.parse(out); } catch(e) { r = {}; }
@@ -542,10 +638,11 @@ return view.extend({
             net1El.style.color = netColor(r.reg1 || '');
             net2El.textContent = r.reg2 || 'unavailable';
             net2El.style.color = netColor(r.reg2 || '');
-            var info = [];
-            if (r.operator) info.push('Operator: ' + r.operator);
-            if (r.signal && r.signal !== 'unknown') info.push('Signal: ' + r.signal);
-            netInfoEl.textContent = info.join('  ·  ');
+            [ sig1El, sig2El ].forEach(function(el, i) {
+                var op = r['operator' + (i + 1)], sig = r['signal' + (i + 1)];
+                el.textContent = op ? op + (sig && sig !== 'unknown' ? ' ' + sig : '') : 'unavailable';
+                el.style.color = op ? '' : 'var(--text-color-medium)';
+            });
         }).catch(function() {
             imsi1El.textContent = 'No SIM Detected';
             imsi1El.style.color  = 'var(--text-color-medium)';
@@ -555,6 +652,10 @@ return view.extend({
             net1El.style.color = 'var(--text-color-medium)';
             net2El.textContent = 'unavailable';
             net2El.style.color = 'var(--text-color-medium)';
+            [ sig1El, sig2El ].forEach(function(el) {
+                el.textContent = 'unavailable';
+                el.style.color = 'var(--text-color-medium)';
+            });
         });
 
         return page;

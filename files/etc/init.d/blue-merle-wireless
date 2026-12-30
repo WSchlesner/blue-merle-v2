@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# blue-merle v2 — boot-time wireless identity randomization
+# blue-merle v2 - boot-time wireless identity randomization
 #
 # Runs at START=10, before repeater (15) and network (20), so MACs/SSIDs/passwords
 # are applied before the wireless subsystem brings interfaces up.
@@ -17,12 +17,32 @@
 START=10
 STOP=99
 
-start() {
+# boot, not start: OpenWrt's package install hook runs start, and installing or
+# upgrading must not change the identity.
+boot() {
+    # Every startup, whether or not identities are randomized.
+    _quiet_if_no_logs
+    SCRUB_ESIM_LOG
+    # Before GL's log service starts (S12).
+    APPLY_SYSLOG_MODE
+    # In the background: a log on flash is large and startup should not wait.
+    SCRUB_SYSLOG &
     _opt_enabled randomize_on_boot || return 0
+    # Record dates in local time; the system service has not set TZ yet.
+    TZ=$(uci -q get system.@system[0].timezone)
+    export TZ
+    # Older installs: save the factory LAN MAC before it is first changed.
+    if [ -n "$(uci -q get blue-merle.factory.slot1_imei)" ] \
+        && [ -z "$(uci -q get blue-merle.factory.lan_mac)" ]; then
+        uci set "blue-merle.factory.lan_mac=$(READ_LAN_MAC)"
+        _bm_commit
+    fi
     _opt_enabled randomize_mac      && RANDOMIZE_MACADDR
     _opt_enabled randomize_ssid     && RANDOMIZE_SSID
     _opt_enabled randomize_hostname && RANDOMIZE_HOSTNAME
     _opt_enabled randomize_password && RANDOMIZE_PASSWORD
+    ROTATE_SYSTEM_IDS
+    CLEAR_AFTER_WIRELESS_ROTATION
     date '+%Y-%m-%d %H:%M (boot)' > /etc/blue-merle.last_wireless_rotate
 }
 

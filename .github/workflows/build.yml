@@ -20,8 +20,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   build:
     name: Build IPK
+    needs: tests
     runs-on: ubuntu-latest
 
     permissions:
@@ -31,7 +35,7 @@ jobs:
       - uses: actions/checkout@v6
 
       # The release version lives in build-ipk.sh and the Makefile, not in
-      # the tag — refuse to release when they disagree.
+      # the tag - refuse to release when they disagree.
       - name: Verify tag matches PKG_VERSION
         if: startsWith(github.ref, 'refs/tags/')
         run: |
@@ -51,7 +55,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: blue-merle-v2-${{ github.ref_name }}-${{ github.sha }}
+          name: blue-merle-v2-script-${{ github.sha }}
           path: "*.ipk"
           retention-days: 30
 

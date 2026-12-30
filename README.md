@@ -51,8 +51,8 @@ A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle
 - [Configuration Reference](#configuration-reference)
 - [Building from Source](#building-from-source)
 - [Uninstalling](#uninstalling)
-- [Known Gaps](#known-gaps)
 - [AT Commands We Deliberately Avoid](#at-commands-we-deliberately-avoid)
+- [Known Gaps](#known-gaps)
 - [Project Status](#project-status)
 - [Repository Layout](#repository-layout)
 - [Acknowledgements](#acknowledgements)
@@ -72,6 +72,9 @@ Fixed since 1.0.0:
 - Upgrading no longer restores, and transmits, the factory identity.
 - IMEIs are blanked in GL's eSIM log, and splash frames show even when the screen is asleep.
 - Restore Factory turns off **Randomize identity on boot**, so the next startup keeps the restored identity.
+- A static IMEI with a wrong check digit is refused by the router, not only by the admin page.
+- A word without `--` is refused. In 1.0.0 it was ignored, so `blue-merle sim-swap -h` started a SIM swap.
+- Installing the SDK package no longer rotates the wireless identity on the spot.
 
 New:
 
@@ -80,6 +83,8 @@ New:
 - [Privacy settings](#privacy-settings-and-stored-traces): log level, system log kept in memory, forgetting saved repeater networks and records of other SIMs.
 - A cancel screen before the touchscreen SIM swap starts.
 - A random IMEI never repeats the current, previous or factory one.
+- `blue-merle status` lists the USB serial and IPv6 prefix.
+- [Tests](#tests) and a [check of the touchscreen program](#verifying-the-touch-daemon) run on GitHub before every build.
 
 ---
 
@@ -129,7 +134,14 @@ The installer verifies the device model and firmware version before touching any
 3. Click **Install Now** - this just starts the `uhttpd` web server
 4. LuCI is now at `http://192.168.8.1:8080`
 
-**2. Install the package.** Download the `.ipk` from the [Releases page](https://github.com/WSchlesner/blue-merle-v2/releases) (or [build it](#building-from-source)), then:
+**2. Install the package.** Each release has two packages with the same features. Download one from the [Releases page](https://github.com/WSchlesner/blue-merle-v2/releases) (or [build it](#building-from-source)):
+
+| Package | Built with | Touchscreen program | Version shown |
+|---|---|---|---|
+| `blue-merle-v2_<version>-Script-Release.ipk` | `build-ipk.sh`, which packages the files as they are | The committed binary, which [you can verify](#verifying-the-touch-daemon) | 1.1.0 |
+| `blue-merle-v2_<version>-SDK-Release.ipk` | The OpenWrt SDK | Compiled from source on GitHub | 1.1.0-1 |
+
+Either works, and the commands below use the Script package. Stay with one kind: `opkg` treats the SDK package as the newer of the two and will not install the Script one over it.
 
 ```sh
 scp -O blue-merle-v2_1.1.0-Script-Release.ipk root@192.168.8.1:/tmp/
@@ -219,7 +231,7 @@ blue-merle install           # (re-)capture factory state - idempotent
 blue-merle help              # full usage, including per-slot mode flags
 ```
 
-Per-slot IMEI modes can be set for a single run (`--slot1=deterministic --slot2=random`, or `--random`/`--deterministic`/`--static` for both) - invalid modes and unknown options fail loudly rather than silently falling back. Persistent mode defaults live in UCI (see [Configuration Reference](#configuration-reference)).
+Per-slot IMEI modes can be set for a single run (`--slot1=deterministic --slot2=random`, or `--random`/`--deterministic`/`--static` for both) - invalid modes, unknown options and stray words are refused rather than silently ignored. Persistent mode defaults live in UCI (see [Configuration Reference](#configuration-reference)).
 
 Example `rotate`:
 
@@ -256,7 +268,14 @@ The `blue-merle-touch` daemon (a small statically linked C binary, source in `sr
 - Blocked while a sim-swap is already in progress (stage file present)
 - The 5-second cancel screen
 
-Toggle it (persists across reboots and reinstalls) from LuCI → Rotation Options → **Touchscreen Trigger**, or over SSH: `/etc/init.d/blue-merle-touch disable && /etc/init.d/blue-merle-touch stop`.
+Toggle it from LuCI → Rotation Options → **Touchscreen Trigger**; the choice persists across restarts and reinstalls. Over SSH, save the choice too, or the next install turns the trigger back on:
+
+```sh
+uci set blue-merle.options.touch_enabled=0 && uci commit blue-merle
+/etc/init.d/blue-merle-touch stop && /etc/init.d/blue-merle-touch disable
+```
+
+To turn it back on, set `1`, then `enable` and `start` the service.
 
 <!-- PLACEHOLDER: assets/videos/touchscreen-trigger.gif - short GIF of the 2 s clock long-press
      and the SIM Swap splash appearing. GIFs embed inline on GitHub; an .mp4 can be linked too. -->
@@ -381,7 +400,7 @@ If a *write* fails, blue-merle deliberately leaves RF **off** rather than transm
 
 **Static** - a user-supplied 15-digit IMEI, Luhn-validated in the LuCI form *and* server-side. Written verbatim on every rotation.
 
-A random IMEI never equals the current one, the one from before a SIM swap, the factory one or the other slot's. All three fall back to Random (with a warning) if their inputs are unavailable, so a rotation never fails because of a missing IMSI or an unset static value.
+A random IMEI never equals the current one, the one from before a SIM swap, the factory one or the other slot's. Deterministic and Static fall back to Random (with a warning) if the IMSI cannot be read, or the static IMEI is unset or has a wrong check digit, so a rotation never fails for those reasons.
 
 ### SIM-swap flow
 
@@ -423,27 +442,27 @@ GL-iNet's `gl_clients` daemon keeps a persistent database of every client MAC th
 
 During operations, blue-merle stops `gl_screen` and writes pre-rendered frames (240×320 RGB565) directly to `/dev/fb0`:
 
-| | | |
-|:---:|:---:|:---:|
-| ![Rotating](screens/previews/rotating.png) | ![Done](screens/previews/done.png) | ![SIM Swap](screens/previews/simswap.png) |
-| ![Restoring](screens/previews/restoring.png) | ![Warning](screens/previews/warning.png) | ![Error](screens/previews/error.png) |
+| | | | |
+|:---:|:---:|:---:|:---:|
+| ![SIM Swap?](screens/previews/confirm.png) | ![Cancelled](screens/previews/cancelled.png) | ![SIM Swap](screens/previews/simswap.png) | ![Rotating](screens/previews/rotating.png) |
+| ![Done](screens/previews/done.png) | ![Restoring](screens/previews/restoring.png) | ![Warning](screens/previews/warning.png) | ![Error](screens/previews/error.png) |
 
 | Frame | Shown when |
 |---|---|
-| `rotating` | IMEI rotation or sim-swap Stage 2 in progress |
-| `done` | Operation complete and modem re-registered |
-| `simswap` | Stage 1: powering off for the SIM swap |
-| `restoring` | Factory restore in progress |
-| `warning` | Soft failure: IMEIs written but no re-registration within the timeout (modem keeps retrying) |
-| `error` | Hard failure: a write failed; **RF is left off** until recovered |
-| `confirm` | Touchscreen trigger: tap to cancel within 5 seconds |
-| `cancelled` | The SIM swap was cancelled |
+| `confirm` | The clock was held on the touchscreen. Tap anywhere within 5 seconds to cancel |
+| `cancelled` | That tap cancelled the SIM swap. Nothing was changed |
+| `simswap` | SIM swap Stage 1: the Mudi is about to turn off |
+| `rotating` | An IMEI rotation, or SIM swap Stage 2 at the next startup |
+| `done` | A rotation or restore finished and the modem re-registered, or Stage 2 wrote the final IMEIs |
+| `restoring` | Restore Factory in progress |
+| `warning` | Soft failure: IMEIs written but no re-registration within the timeout (the modem keeps trying) |
+| `error` | Hard failure: the IMEIs could not be generated or written. **The radio is left off** until recovered |
 
 <!-- PLACEHOLDERS: photos of the real device showing the splash frames -
      assets/screenshots/device-rotating.jpg, device-done.jpg, device-simswap.jpg, device-warning.jpg
      (a 2×2 photo grid will replace the PNG previews above once captured) -->
 
-Frames are generated by `screens/generate.py` (Python 3 + Pillow, dev-side only - the device never needs Python) and committed as binaries. To modify: edit the `FRAMES` list, run `python3 generate.py`, commit the regenerated `.rgb565` files and PNG previews.
+Frames are generated by `screens/generate.py` (Python 3, Pillow and the DejaVu fonts, dev-side only - the device never needs Python) and committed as binaries. To modify: edit the `FRAMES` list, run `python3 generate.py`, commit the regenerated `.rgb565` files and PNG previews.
 
 Implementation note: `gl_screen` respawns via procd, so a plain `stop` would repaint over our frame within seconds - `_screen_splash` first removes it from procd's watch list (`ubus call service delete`), then stops it, then writes the frame. A separate GL-iNet boot process draws a progress bar at a fixed screen position during early boot; the `rotating`/`done` layouts leave that row empty so Stage 2 splashes aren't overdrawn.
 
@@ -474,7 +493,7 @@ config blue-merle 'options'
     option touch_enabled        '1'        # touchscreen trigger preference
 ```
 
-All values are editable from the LuCI page (changes apply instantly) or via `uci set blue-merle.options.<name>=<value> && uci commit blue-merle`. Every value is validated server-side - malformed input is rejected, never written to the modem.
+All values are editable from the LuCI page (changes apply instantly) or via `uci set blue-merle.options.<name>=<value> && uci commit blue-merle`. The admin page validates every value before saving it. A value set with `uci` is not checked when saved: an invalid IMEI mode or static IMEI falls back to Random.
 
 ---
 
@@ -635,7 +654,7 @@ Blue Merle does not change these:
 
 ## Project Status
 
-1.1.0 was tested on a GL-E5800NA with firmware 4.10.4 and live SIMs: IMEI rotation in all three modes and re-registration, airplane mode, SIM swap, Restore Factory, upgrade from 1.0.0, wireless/system rotation by hand and at startup, saved repeater networks, the USB serial with and without a computer connected, the log settings and the touchscreen trigger.
+1.1.0 was tested on a GL-E5800NA with firmware 4.10.4 and live SIMs: IMEI rotation in all three modes and re-registration, airplane mode, SIM swap, Restore Factory, upgrade from 1.0.0, wireless/system rotation by hand and at startup, saved repeater networks, the USB serial with and without a computer connected, the log settings, the touchscreen trigger and its cancel screen, and installing the SDK-built package.
 
 **Not yet tested:**
 
@@ -655,7 +674,7 @@ blue-merle-v2/
 ├── screens/
 │   ├── generate.py              RGB565 frame generator (dev-side, Python+Pillow)
 │   └── previews/                PNG previews of the frames (embedded above)
-├── tests/                       ci.sh, unit tests and the fake-router run (no router needed)
+├── tests/                       ci.sh, unit tests, fake-router run, touch program check (no router)
 ├── docs/RELEASING.md            how to cut a release
 ├── assets/                      README screenshots and videos
 └── files/                       package payload (mirrors the device filesystem)

@@ -630,13 +630,13 @@ rm /etc/config/blue-merle
 
 ## AT Commands We Deliberately Avoid
 
-Hard-won knowledge from bricking-adjacent experiments on the RG650V-NA - none of these are used, and none should be added:
+Blue Merle uses none of these on the RG650V-NA, and none should be added. Some caused failures during development; the rest are too risky to try:
 
 | Command | Why not |
 |---|---|
 | `AT+QPOWD` | Leaves the modem unresponsive until a full device reboot |
 | `AT+CFUN=1,1` | Reboots the entire device, not just the modem RF |
-| `AT+QPRTPARA=3` | Quectel factory reset - undefined behavior on carrier units |
+| `AT+QPRTPARA=3` | Quectel-internal reset of modem settings; behavior on carrier units is unknown |
 | `AT+QUIMSUB` | Breaks the AT socket until reboot |
 | `ubus call cellular.cm cm_stop_dial` | Persists `allow_dial=0` to flash; cellular manager then skips SIM detection on every subsequent boot |
 | Writes to the RAWDATA MMC partition | Where the factory MAC lives; corruption is unrecoverable |
@@ -649,7 +649,7 @@ Hard-won knowledge from bricking-adjacent experiments on the RG650V-NA - none of
 Blue Merle does not change these:
 
 - **Device ID and Device S/N** come from the factory partition. GL's services can read them; whether they send them has not been checked.
-- **USB:** the diagnostic function holds a fixed hardware serial. Whether a computer can read it has not been checked.
+- **USB:** the diagnostic function holds a fixed hardware serial. A Linux computer was offered only the network connection, so it could not read it; Windows and macOS have not been checked.
 - **GL's own records:** the eSIM database keeps SIM card numbers, and the traffic classifier (`netifyd`) keeps a permanent agent ID.
 
 ---
@@ -658,10 +658,9 @@ Blue Merle does not change these:
 
 1.1.0 was tested on a GL-E5800NA with firmware 4.10.4 and live SIMs: IMEI rotation in all three modes and re-registration, airplane mode, SIM swap, Restore Factory, upgrade from 1.0.0, wireless/system rotation by hand and at startup, saved repeater networks, the USB serial with and without a computer connected, the log settings, the touchscreen trigger and its cancel screen, and installing the SDK-built package.
 
-**Not yet tested:**
+**Future testing:**
 
-- [ ] SIM swap to a different physical SIM
-- [ ] Firmware 4.8.x and the EU model
+- [ ] The EU model (1.1.0 has only been tested on the North American model)
 
 ---
 

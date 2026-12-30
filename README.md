@@ -256,6 +256,8 @@ blue-merle: done.
 
 Hold the **clock in the top-left corner** of the home screen for **2 seconds** to start a SIM swap, no laptop needed. A confirmation screen appears: **tap anywhere within 5 seconds to cancel**. Without a tap the swap starts and the Mudi powers off.
 
+The trigger also works while the Mudi is locked, so anyone holding it can start a SIM swap without your PIN. If that matters to you, switch **Touchscreen Trigger** off.
+
 The `blue-merle-touch` daemon (a small statically linked C binary, source in `src/`) reads `/dev/input/event0` without grabbing it, so the stock `gl_screen` UI keeps working normally. Guards against accidental triggers:
 
 - 2-second hold required - quick taps are logged and ignored

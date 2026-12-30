@@ -3,8 +3,7 @@
 # Sourced by functions.sh.
 
 # ── Logging ───────────────────────────────────────────────────────────────────
-# none | min (events and errors) | verbose (each step). No level records
-# IMEIs, IMSIs, card numbers or MACs.
+# none | min (events and errors) | verbose (each step). None logs identifiers.
 _log_level() {
     case "$(uci -q get blue-merle.options.log_level)" in
         none)    echo none ;;
@@ -46,7 +45,8 @@ _opt_on() { [ "$(uci -q get "blue-merle.options.$1")" = "1" ]; }
 . "${_BM_LIB}/usb.sh"
 
 # ── Identifiers restored by "Restore Factory" ─────────────────────────────────
-_rand_hex() {  # $1 = bytes
+# $1 = bytes
+_rand_hex() {
     od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'
 }
 
@@ -93,8 +93,7 @@ RESTORE_SYSTEM_IDS() {
 }
 
 # ── Saved repeater networks ───────────────────────────────────────────────────
-# When to forget them: off (default), identity (IMEI rotation and SIM swap), or
-# all (wireless rotation too, including the one at startup).
+# off (default) | identity (IMEI rotation, SIM swap) | all (wireless too)
 _repeater_mode() {
     case "$(uci -q get blue-merle.options.clear_repeater)" in
         identity) echo identity ;;
@@ -165,9 +164,8 @@ CLEAR_REPEATER() {
 }
 
 # ── Repeater MACs ─────────────────────────────────────────────────────────────
-# GL saves a MAC with each network and reuses it on every reconnect. "r,<mac>" is
-# a random one; any other value was chosen by the user and is kept. The network
-# in use also gets the new address in wireless.sta, unless its MAC is such a one.
+# GL reuses the MAC saved with each network. "r,<mac>" marks a random one,
+# which is replaced; a MAC the user chose is kept.
 ROTATE_STA_MACS() {
     local _i=0 _net _current _sta _pinned=""
     _current=$(uci -q get wireless.sta.ssid)
@@ -194,10 +192,8 @@ _REPEATER_SERVICE=/etc/init.d/repeater
 
 _repeater_running() { ubus list 2>/dev/null | grep -qx repeater; }
 
-# GL's service keeps its own copy of the saved networks, so it is stopped while
-# they change. The station stays off until the service starts, as at startup:
-# never set its address directly, because two interfaces cannot share a MAC and
-# GL's then falls back to the chip's built-in address.
+# GL's service holds its own copy of the saved networks, so stop it while they
+# change. Never set the station's MAC directly: two interfaces cannot share one.
 _stop_repeater() {
     local _tries=0
     "$_REPEATER_SERVICE" stop >/dev/null 2>&1

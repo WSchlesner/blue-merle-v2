@@ -22,7 +22,8 @@ ROTATE_USB_SERIAL() {
 }
 
 # Nothing plugged in: no computer is attached and the port is not a host.
-_usb_idle() {  # $1 = controller
+# $1 = controller
+_usb_idle() {
     [ -n "$1" ] \
         && [ "$(cat "$_USB_CONTROLLERS/$1/state" 2>/dev/null)" = "not attached" ] \
         && [ "$(cat "$_USB_MODE" 2>/dev/null)" != host ]
@@ -33,7 +34,8 @@ _write_controller() { echo "$1" > "$_USB_GADGET/UDC" 2>/dev/null; }
 
 _attached_to() { [ "$(cat "$_USB_GADGET/UDC" 2>/dev/null)" = "$1" ]; }
 
-_attach_usb() {  # $1 = controller
+# $1 = controller
+_attach_usb() {
     local _tries=0
     while [ "$_tries" -lt 3 ]; do
         _write_controller "$1"
@@ -44,9 +46,8 @@ _attach_usb() {  # $1 = controller
     return 1
 }
 
-# The gadget copies the serial when it is attached to its controller, so it is
-# detached and attached again - only with nothing plugged in, so no connection
-# is ever dropped. Otherwise the new serial applies at the next restart.
+# The port reads the serial only when attached, so reattach it - only when
+# idle, so no connection drops. Otherwise it applies after a restart.
 APPLY_USB_SERIAL() {
     local _serial _udc _live="$_USB_GADGET/strings/0x409/serialnumber"
     _serial=$(cat "$_USB_SERIAL_FILE" 2>/dev/null)

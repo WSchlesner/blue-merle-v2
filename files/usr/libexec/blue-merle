@@ -5,9 +5,8 @@
 
 . /lib/blue-merle/functions.sh
 
-# Start a CLI job without holding the web request open. rpcd leaks extra
-# descriptors on its output pipe; a child that keeps one blocks the request
-# until the job ends, and LuCI gives up after 20 s.
+# Start a job without holding the web request open: a child that keeps one of
+# rpcd's extra pipe descriptors blocks it until LuCI gives up.
 _start_job() {
     : > /tmp/blue-merle.log
     (

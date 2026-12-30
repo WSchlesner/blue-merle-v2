@@ -159,12 +159,14 @@ pidof() { return 1; }
 
 # ── repeater MACs: one per saved network
 MAC_GEN_CLIENT() { _n=$(cat "$DIR/macn"); echo $((_n + 1)) > "$DIR/macn"; echo "new$_n"; }
-net() {  # $1 = index, $2 = ssid, $3 = saved macaddr ("" for none)
+# $1 = index, $2 = ssid, $3 = saved macaddr ("" for none)
+net() {
     uci set "repeater.@network[$1]=network"; uci set "repeater.@network[$1].ssid=$2"
     uci -q delete "repeater.@network[$1].macaddr"
     [ -z "$3" ] || uci set "repeater.@network[$1].macaddr=$3"
 }
-macs() {  # STA MAC, then each saved network's
+# STA MAC, then each saved network's
+macs() {
     printf '%s' "$(uci -q get wireless.sta.macaddr)"
     for _n in 0 1 2; do printf ' %s' "$(uci -q get "repeater.@network[$_n].macaddr")"; done
 }
@@ -204,7 +206,8 @@ WIFI_RELOAD() {
     echo "reload station_off=$(uci -q get wireless.sta.disabled)" >> "$DIR/order"
     uci set wireless.sta.macaddr=regenerated
 }
-reload() {  # $1 = MAC to keep
+# $1 = MAC to keep
+reload() {
     : > "$DIR/order"; uci set wireless.sta.disabled=0
     RELOAD_WIFI_AND_REPEATER "$1"
     echo "$(tr '\n' ',' < "$DIR/order") $(uci get wireless.sta.macaddr)"

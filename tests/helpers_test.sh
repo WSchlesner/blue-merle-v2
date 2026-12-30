@@ -81,8 +81,9 @@ _early_at() {
         'AT+CFUN=4') [ "$STUCK" = 1 ] || echo 4 > "$DIR/cfun" ;;
     esac
 }
-guard() {  # $1 = starting CFUN, $2 = 1 if the radio ignores the command,
-           # $3 = queries left unanswered while the radio turns off
+# $1 = starting CFUN, $2 = 1 if the radio ignores the command,
+# $3 = queries left unanswered while the radio turns off
+guard() {
     echo 100 > "$DIR/clock"; echo "$1" > "$DIR/cfun"; STUCK=$2
     echo "${3:-0}" > "$DIR/busy"
     RADIO_GUARD

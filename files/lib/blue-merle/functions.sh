@@ -36,8 +36,7 @@ _screen_splash() {
         _i=$((_i + 1))
     done
     _stop_boot_animation
-    # Drawn twice: before, so waking does not flash the old screen; after,
-    # in case the sleeping panel dropped the first copy.
+    # Drawn before and after waking: no flash of the old screen, no lost frame.
     cat "$frame" > /dev/fb0 2>/dev/null
     _screen_wake
     cat "$frame" > /dev/fb0 2>/dev/null
@@ -49,8 +48,7 @@ _stop_boot_animation() {
     /etc/gl_screen/platform.sh kill_boot >/dev/null 2>&1
 }
 
-# Cancel window for the touchscreen SIM swap. Succeeds only if nobody tapped;
-# an unreadable screen counts as a cancel.
+# Touchscreen SIM swap: succeeds only if the screen is readable and not tapped.
 _sim_swap_confirm() {
     _screen_splash confirm
     /usr/bin/blue-merle-touch --wait-tap 5
@@ -227,9 +225,8 @@ SET_IMEI_SLOT2() {
     return 0
 }
 
-# Succeed only if the modem reports exactly these IMEIs.
-# $1 = Slot 1 IMEI, $2 = Slot 2/eSIM IMEI
-# The modem can be slow to answer early in boot, so try a few times.
+# True only if the modem reports exactly these IMEIs. Retries while it wakes.
+# $1 = slot 1 IMEI, $2 = slot 2 IMEI
 _verify_imeis() {
     local _try
     for _try in 1 2 3; do
@@ -242,9 +239,8 @@ _verify_imeis() {
 
 _ESIM_LOG=/root/esim/log.txt
 
-# GL's eSIM agent logs the IMEI, and log exports include that file. Blank every
-# standalone 15-digit number (IMEIs, and IMSIs, which have the same length),
-# rewriting in place so an open writer keeps the same file.
+# GL's eSIM agent logs the IMEI, and log exports include that file. Blanks all
+# 15-digit numbers in place, so an open writer keeps the same file.
 SCRUB_ESIM_LOG() {
     local _clean
     [ -f "$_ESIM_LOG" ] || return 0
@@ -263,9 +259,7 @@ SCRUB_ESIM_LOG() {
 
 # Write both IMEIs, persist all NV changes to flash, and refresh WebUI.
 # $1 = Slot 1 IMEI (field 7), $2 = Slot 2/eSIM IMEI (field 11)
-# The result reflects the modem only. Callers leave RF off on failure, so the
-# best-effort WebUI refresh must never decide it (cellular.network may not be
-# ready yet early in boot).
+# Only the modem decides the result: the WebUI refresh can fail early in boot.
 SET_IMEIS() {
     local imei1="$1" imei2="$2" _slot
     SET_IMEI_SLOT1 "$imei1" || return 1
@@ -287,13 +281,13 @@ SET_IMEIS() {
 # Kept from power-off until the final IMEIs are written, then deleted.
 _SWAP_PENDING=/etc/blue-merle.sim-swap-pending
 
-_pending_value() {  # $1 = name
+# $1 = name
+_pending_value() {
     sed -n "s/^$1=//p" "$_SWAP_PENDING" 2>/dev/null
 }
 
 # $1 $2 = slot modes, $3 $4 = IMSIs, $5 $6 = IMEIs in use before the swap.
-# An unfinished swap already holds the real previous IMEIs; what the modem has
-# now are its temporary ones, so the earlier values are kept.
+# An unfinished swap keeps the older IMEIs: the current ones are temporary.
 SAVE_SWAP_STATE() {
     local _old1 _old2
     _old1=$(_pending_value OLD_IMEI1)
@@ -317,8 +311,7 @@ GENERATE_IMEI() {
     return 1
 }
 
-# Set _IMEI1 and _IMEI2. Random ones differ from the current IMEIs, those from
-# before a pending SIM swap, the factory IMEIs and each other; deterministic and static repeat by design.
+# Set _IMEI1 and _IMEI2. Random ones repeat no current, earlier or factory IMEI.
 # $1 = slot 1 mode, $2 = slot 2 mode
 GEN_IMEI_PAIR() {
     _IMEI_AVOID="$(READ_IMEI) $(READ_IMEI_SLOT2)\
@@ -397,8 +390,7 @@ MODEM_RF_DISABLE() {
 # blue-merle.options.register_timeout, else 120. A timeout is non-fatal -
 # RF stays on and the modem keeps retrying registration in the background.
 MODEM_RESET_FOR_PRIVACY() {
-    # Airplane mode keeps the radio off. The cellular manager is left alone:
-    # restarting it can turn the radio on before it reapplies airplane mode.
+    # Airplane mode: restarting the cellular manager could turn the radio on.
     if _airplane_mode_on; then
         _at AT+CFUN=4 >/dev/null 2>&1
         echo "blue-merle: airplane mode is on, so the radio stays off."
@@ -459,7 +451,8 @@ _read_reg_stat() {
 }
 
 # Operator name (long alphanumeric form) - empty when not registered.
-READ_OPERATOR() {  # $1 = slot (default 1)
+# $1 = slot (default 1)
+READ_OPERATOR() {
     gl_modem -B "$BUS" -U "${1:-1}" AT 'AT+COPS?' | tr -d '\r' | sed -n 's/.*+COPS: [0-9],[0-9],"\([^"]*\)".*/\1/p'
 }
 
@@ -593,9 +586,8 @@ _early_cfun() {
     echo "$reply" | grep -o 'CFUN: [0-9]' | head -1 | grep -o '[0-9]$'
 }
 
-# CFUN once the radio-off command has taken effect. The modem can stay silent
-# while applying it, so keep asking for up to 10 s and repeat the command if it
-# reports anything else.
+# The modem can stay silent while applying CFUN=4, so ask for up to 10 s and
+# repeat the command if it reports anything else.
 _guard_readback() {
     local val="" end
     end=$(( $(_uptime) + 10 ))
@@ -630,7 +622,8 @@ RADIO_GUARD() {
     _guard_verdict "$before" "$after"
 }
 
-_guard_verdict() {  # $1 = CFUN before, $2 = CFUN after
+# $1 = CFUN before, $2 = CFUN after
+_guard_verdict() {
     if [ "$2" != "4" ]; then
         echo "The radio could not be turned off during startup." > "$_GUARD_WARNING"
     elif [ "$1" = "1" ]; then
@@ -641,8 +634,7 @@ _guard_verdict() {  # $1 = CFUN before, $2 = CFUN after
 }
 
 # ── LAN MAC ──────────────────────────────────────────────────────────────────
-# br-lan's address is visible to every client, wired or Wi-Fi. It is applied
-# when the network starts, so a manual rotation takes effect after a restart.
+# Visible to every client. A new one applies when the network next starts.
 
 # UCI device indexes that carry the LAN MAC.
 _lan_devices() {

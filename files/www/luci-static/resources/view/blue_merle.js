@@ -152,8 +152,7 @@ return view.extend({
             ]);
         }
 
-        // A USB serial changed while something was plugged in applies at the next
-        // restart. The IPv6 prefix applies with the network reload, so it never waits.
+        // The USB serial may wait for a restart; the IPv6 prefix applies at once.
         var usbWaiting = st.usb_live && st.usb_serial && st.usb_live !== st.usb_serial;
         function systemValue(cur, fac, waiting) {
             var rotated = fac && fac !== '---' && cur !== fac;

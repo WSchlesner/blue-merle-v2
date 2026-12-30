@@ -3,11 +3,11 @@
 # Usage:
 #   blue-merle install                                      - capture factory state (run once)
 #   blue-merle status                                       - print per-slot IMEI/IMSI/ICCID + MACs
-#   blue-merle rotate [--slot1=random|det] [--slot2=random|det]  - rotate both IMEIs + re-attach
-#   blue-merle sim-swap [--slot1=random|det] [--slot2=random|det] - write throwaway IMEIs + poweroff; Stage 2 runs on next boot
+#   blue-merle rotate [--slot1=MODE] [--slot2=MODE]         - rotate both IMEIs + re-attach
+#   blue-merle sim-swap [--slot1=MODE] [--slot2=MODE]       - write throwaway IMEIs + poweroff; Stage 2 runs on next boot
 #   blue-merle restore                                      - restore all factory values
 #
-# Mode flags apply to rotate and sim-swap:
+# MODE is random, deterministic or static. Flags apply to rotate and sim-swap:
 #   --slot1=random        slot 1 gets a fresh random IMEI (default)
 #   --slot1=deterministic slot 1 gets a reproducible IMEI keyed to the SIM's IMSI
 #   --slot1=static        slot 1 uses the IMEI saved in blue-merle.options.static_imei_slot1
@@ -52,8 +52,7 @@ _save_factory_state() {
     fi
 
     # All data saved - nothing to do.
-    # Saved separately: installs before LAN rotation have no lan_mac. It was
-    # never rotated then, so the current value is still the factory one.
+    # Older installs have no lan_mac; it was never rotated, so save it now.
     if [ -n "$existing" ] && [ -z "$(_get_factory lan_mac)" ]; then
         uci -c /etc/config set blue-merle.factory.lan_mac="$(READ_LAN_MAC)"
         _bm_commit

@@ -33,7 +33,8 @@ _save_log_settings() {
     _bm_commit
 }
 
-_set_log_target() {  # $1 = file, $2 = size in KiB
+# $1 = file, $2 = size in KiB
+_set_log_target() {
     [ "$(_syslog_file)" != "$1" ] || return 0
     uci set "system.@system[0].log_file=$1"
     [ -z "$2" ] || uci set "system.@system[0].log_size=$2"
@@ -55,8 +56,7 @@ _drop_ram_log() {
     rm -f "$_SYSLOG_RAM" "$_SYSLOG_RAM.old"
 }
 
-# Safe to run repeatedly. The copy on flash is deleted only once the log has
-# moved.
+# Safe to repeat. The flash copy is deleted only once the log has moved.
 APPLY_SYSLOG_MODE() {
     if [ "$(_syslog_mode)" = storage ]; then
         RESTORE_LOG_SETTINGS
@@ -70,10 +70,8 @@ APPLY_SYSLOG_MODE() {
 }
 
 # ── What is cleared ───────────────────────────────────────────────────────────
-# Blank MACs and every run of 15+ digits (IMEI, IMSI, ICCID, EID), and drop the
-# repeater's lines, which name the networks joined. Streams through a RAM file
-# and writes back into the same file, which the log writer keeps open for
-# appending.
+# Blank MACs and 15+ digit numbers and drop the repeater's lines, which name
+# networks. Written back into the same file: the log writer holds it open.
 _scrub_log_file() {
     local _tmp
     [ -f "$1" ] || return 0

@@ -95,7 +95,8 @@ check "three attempts, then a warning" "4 1" \
 # ── startup script
 eval "$(grep -v '^\. ' files/etc/init.d/blue-merle-usb)"
 check "starts before GL's USB setup (04)" yes "$([ "$((1$START))" -lt 104 ] && echo yes)"
-boot() {  # $1 = randomize_on_boot, $2 = rotate_usb
+# $1 = randomize_on_boot, $2 = rotate_usb
+boot() {
     uci set "blue-merle.options.randomize_on_boot=$1"; uci set "blue-merle.options.rotate_usb=$2"
     echo a1b2c3d4 > "$_USB_SERIAL_FILE"; start
     [ "$(cat "$_USB_SERIAL_FILE")" = a1b2c3d4 ] && echo kept || echo changed

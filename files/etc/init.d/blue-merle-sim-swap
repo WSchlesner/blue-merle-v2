@@ -58,8 +58,7 @@ start() {
 
     _screen_msg "SIM swap: completing final IMEI write..."
 
-    # The pending file stays until the final IMEIs are verified, so a failed
-    # Stage 2 is retried on the next boot.
+    # Kept until the final IMEIs are verified, so a failure is retried next boot.
     local SLOT1_MODE="" SLOT2_MODE="" OLD_IMSI1="" OLD_IMSI2=""
     . /etc/blue-merle.sim-swap-pending
 

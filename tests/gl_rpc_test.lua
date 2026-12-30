@@ -1,10 +1,11 @@
 -- The GL web interface may only receive the fields its page shows.
 local cjson = require("cjson")
 
-local reply, command
+local reply, busy, commands = "", "", {}
 io.popen = function(cmd)
-    command = cmd
-    return { read = function() return reply end, close = function() end }
+    commands[#commands + 1] = cmd
+    local out = cmd:find("^pgrep") and busy or reply
+    return { read = function() return out end, close = function() end }
 end
 
 local api = dofile("files/usr/lib/oui-httpd/rpc/bluemerle")
@@ -20,7 +21,7 @@ reply = cjson.encode({
     factory_wifi2g_key = "secret",
 })
 local status = api.get_status()
-check("only the status command is run", command == "/usr/libexec/blue-merle status 2>/dev/null")
+check("only the status command is run", commands[1] == "/usr/libexec/blue-merle status 2>/dev/null")
 check("shown fields are passed on", status.version == "1.1.0" and status.ssid == "HOME-0001")
 check("Wi-Fi keys stay on the router",
     status.wifi2g_key == nil and status.guest2g_key == nil and status.factory_wifi2g_key == nil)
@@ -29,8 +30,25 @@ check("factory identity stays on the router", status.factory_i1 == nil)
 reply = "not json"
 check("an unreadable answer is reported", api.get_status().error ~= nil)
 
-local callable = 0
-for _ in pairs(api) do callable = callable + 1 end
-check("only get_status is callable", callable == 1)
+reply, commands = '{"started":true}\n', {}
+check("a listed action starts", api.start_action({ action = "rotate" }).started == true)
+check("its command is the backend's", commands[2]:find("exec /usr/libexec/blue-merle rotate ", 1, true) ~= nil)
+
+commands = {}
+for _, bad in ipairs({ "status", "set:log_level=none", "rotate; touch /tmp/x", "" }) do
+    check("refused: '" .. bad .. "'", api.start_action({ action = bad }).error ~= nil)
+end
+check("refused actions run nothing", #commands == 0 and api.start_action().error ~= nil)
+
+busy, commands = "1234\n", {}
+check("nothing starts while a job runs", api.start_action({ action = "restore" }).error ~= nil and #commands == 1)
+reply = "blue-merle: done."
+local log = api.get_log()
+check("the log says it is running", log.running == true and log.log == "blue-merle: done.")
+
+local callable = {}
+for name in pairs(api) do callable[#callable + 1] = name end
+table.sort(callable)
+check("only these are callable", table.concat(callable, " ") == "get_log get_status start_action")
 
 os.exit(fails)

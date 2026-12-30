@@ -5,6 +5,18 @@ local cjson = require("cjson")
 
 local BACKEND = "/usr/libexec/blue-merle"
 
+-- The backend commands the page may start.
+local ACTIONS = { rotate = true, rotate_wireless = true, restore = true, sim_swap = true }
+
+-- A rotation, restore or SIM swap, wherever it was started from.
+local BUSY_CHECK = [[pgrep -f "bin/blue-merle (rotate|restore|sim-swap)"]]
+
+-- A job must not inherit the web server's sockets (their numbers go above 9),
+-- and the web server has no PATH to pass on.
+local CLEAN_START = [[for p in /proc/$$/fd/*; do n=${p##*/}; ]]
+    .. [[[ "$n" -gt 2 ] 2>/dev/null && eval "exec $n>&-"; done; ]]
+    .. [[PATH=/usr/sbin:/usr/bin:/sbin:/bin exec ]]
+
 -- Only these leave the router: the backend also reports Wi-Fi keys and the
 -- factory identity, which this page does not show.
 local FIELDS = {
@@ -13,28 +25,50 @@ local FIELDS = {
 }
 
 -- io.popen, as GL's own scripts use: its web server has no require("ngx.pipe").
-local function backend_status()
-    local pipe = io.popen(BACKEND .. " status 2>/dev/null")
-    if not pipe then return nil, "could not start it" end
+local function run(command)
+    local pipe = io.popen(command)
+    if not pipe then return "" end
     local out = pipe:read("*a")
     pipe:close()
-    local ok, status = pcall(cjson.decode, out or "")
-    if not ok or type(status) ~= "table" then return nil, "unreadable status" end
-    return status
+    return out or ""
+end
+
+local function job_running()
+    return run(BUSY_CHECK):match("%d") ~= nil
 end
 
 local M = {}
 
 function M.get_status()
-    local status, err = backend_status()
-    if not status then
-        return { error = "Blue Merle did not answer: " .. tostring(err) }
+    local ok, status = pcall(cjson.decode, run(BACKEND .. " status 2>/dev/null"))
+    if not ok or type(status) ~= "table" then
+        return { error = "Blue Merle did not answer" }
     end
     local result = {}
     for _, name in ipairs(FIELDS) do
         result[name] = status[name]
     end
     return result
+end
+
+function M.start_action(args)
+    local action = type(args) == "table" and args.action
+    if not ACTIONS[action] then
+        return { error = "Unknown action" }
+    end
+    if job_running() then
+        return { error = "Blue Merle is already working. Wait for it to finish." }
+    end
+    local out = run(CLEAN_START .. BACKEND .. " " .. action .. " 2>/dev/null")
+    if not out:find('"started":true', 1, true) then
+        return { error = "The action did not start" }
+    end
+    return { started = true }
+end
+
+-- Output of the latest operation, and whether one is still running.
+function M.get_log()
+    return { log = run(BACKEND .. " log 2>/dev/null"), running = job_running() }
 end
 
 return M

@@ -6,7 +6,7 @@
 set -e
 
 PKG_NAME=blue-merle-v2
-PKG_VERSION=1.2.0
+PKG_VERSION=1.2.1
 BUILD_METHOD="${BUILD_METHOD:-Local}"
 ARCH=aarch64_cortex-a53
 

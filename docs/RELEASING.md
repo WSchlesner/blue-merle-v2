@@ -9,8 +9,8 @@ The version lives in **two files**, and both must match the git tag:
 
 | File | Line |
 |---|---|
-| `build-ipk.sh` | `PKG_VERSION=1.2.0` |
-| `Makefile` | `PKG_VERSION:=1.2.0` |
+| `build-ipk.sh` | `PKG_VERSION=1.2.1` |
+| `Makefile` | `PKG_VERSION:=1.2.1` |
 
 Pushing a tag matching `v*.*.*` (e.g. `v1.0.1`) triggers both build workflows.
 Each first runs the tests (`tests.yml`, which runs `tests/ci.sh`); if they

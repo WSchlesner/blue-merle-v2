@@ -27,8 +27,8 @@ A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle
 - [Compatibility](#compatibility)
 - [Quick Start](#quick-start)
 - [Usage](#usage)
-  - [LuCI admin page](#luci-admin-page)
   - [GL admin panel page](#gl-admin-panel-page)
+  - [LuCI admin page](#luci-admin-page)
   - [Command line](#command-line)
   - [Touchscreen trigger](#touchscreen-trigger)
   - [Health check](#health-check)
@@ -129,7 +129,7 @@ The installer verifies the device model and firmware version before touching any
 
 ## Quick Start
 
-**1. Enable LuCI** (optional: GL's admin panel has its own Blue Merle page. LuCI is bundled with the firmware, off by default, and needs no internet):
+**1. Enable LuCI (optional).** GL's admin panel has its own Blue Merle page, so skip this unless you also want the LuCI one. LuCI is bundled with the firmware, off by default, and needs no internet:
 
 1. Open the GL-iNet web UI at `http://192.168.8.1`
 2. Go to **System → Advanced Settings**
@@ -177,9 +177,9 @@ blue-merle check     # everything should PASS
 blue-merle rotate    # first identity rotation
 ```
 
-The page is under **Applications → Blue Merle** in GL's admin panel, and under **Services → Blue Merle** in LuCI. The installed version is shown at the bottom.
+The page is under **Applications → Blue Merle** in GL's admin panel, and under **Services → Blue Merle** in LuCI. Both show the installed version: GL's page at the top, LuCI at the bottom.
 
-> **After installing or upgrading**, open the admin page in a private window, or clear the browser's cache for the site. The browser can keep running the previous page, and a hard refresh does not always replace it.
+> **After installing or upgrading**, open the LuCI page in a private window, or clear the browser's cache for the site. The browser can keep running the previous page, and a hard refresh does not always replace it.
 
 ### Upgrading from v1.0.0
 
@@ -203,6 +203,27 @@ If a firmware update already removed Blue Merle, there is nothing to prepare: ju
 
 ## Usage
 
+### GL admin panel page
+
+**Applications → Blue Merle** in GL's own admin panel (`http://192.168.8.1`). Nothing has to be enabled first.
+
+![Blue Merle page in GL's admin panel](assets/screenshots/gl-page-status.png)
+
+| Section | Contents |
+|---|---|
+| **Blue Merle** | Installed version, radio state, last rotation times, and any warning or error. |
+| **Identity** | Current IMEIs, Wi-Fi names, BSSIDs, Wi-Fi and LAN MACs, hostname, USB serial, IPv6 local prefix and each SIM's network state. Wi-Fi passwords are masked until you press **Show passwords**. Factory values and the IMSI are only loaded when you press **Show factory values**. |
+| **Actions** | Rotate IMEIs, Rotate Wireless/System, SIM Swap and Restore Factory, each after a confirmation, with the command log. |
+| **Settings** | The same settings as the LuCI page. Every change saves at once. |
+
+![Factory values shown beside the current ones](assets/screenshots/gl-page-factory.png)
+
+![Actions and settings on the GL admin panel page](assets/screenshots/gl-page-settings.png)
+
+*The identifiers, carrier name and signal strengths in the first two pictures are examples.*
+
+A rotation restarts the Mudi's local network for a few seconds. When a SIM swap powers the Mudi off, the panel returns to its login page.
+
 ### LuCI admin page
 
 **Services → Blue Merle** (`http://192.168.8.1:8080`):
@@ -219,10 +240,6 @@ If a firmware update already removed Blue Merle, there is nothing to prepare: ju
 | **Last Command Log** | Output of the most recent operation (`/tmp/blue-merle.log`). |
 
 A rotation restarts the Mudi's local network for a few seconds. The page reloads once the Mudi answers again.
-
-### GL admin panel page
-
-**Applications → Blue Merle** in GL's own admin panel (`http://192.168.8.1`), with no need to enable LuCI. It shows the current identity and network state, runs the four actions (each after a confirmation) with their log, and changes the same settings as the LuCI page. Wi-Fi passwords are masked until you press **Show passwords**. Factory values and the IMSI are only loaded when you press **Show factory values**. When a SIM swap powers the Mudi off, the panel returns to its login page.
 
 ### Command line
 
@@ -283,7 +300,7 @@ The `blue-merle-touch` daemon (a small statically linked C binary, source in `sr
 - Blocked while a sim-swap is already in progress (stage file present)
 - The 5-second cancel screen
 
-Toggle it from LuCI → Rotation Options → **Touchscreen Trigger**; the choice persists across restarts and reinstalls. Over SSH, save the choice too, or the next install turns the trigger back on:
+Toggle it under **Touchscreen trigger** on either web page; the choice persists across restarts and reinstalls. Over SSH, save the choice too, or the next install turns the trigger back on:
 
 ```sh
 uci set blue-merle.options.touch_enabled=0 && uci commit blue-merle
@@ -410,19 +427,19 @@ If a *write* fails, blue-merle deliberately leaves RF **off** rather than transm
 
 **Deterministic** - `IMEI = luhn(tac_pool[djb2(IMSI) % n] + serial(djb2(IMSI)))`. The same SIM always maps to the same IMEI, useful when a carrier flags frequent IMEI changes on one subscription. **Privacy trade-off:** djb2 is a public, unkeyed hash - anyone who once observes the IMEI+IMSI pairing can re-derive the link forever. Random is strictly better for unlinkability.
 
-**Static** - a user-supplied 15-digit IMEI, Luhn-validated in the LuCI form *and* server-side. Written verbatim on every rotation.
+**Static** - a user-supplied 15-digit IMEI, its Luhn check digit validated on the router. Written verbatim on every rotation.
 
 A random IMEI never equals the current one, the one from before a SIM swap, the factory one or the other slot's. Deterministic and Static fall back to Random (with a warning) if the IMSI cannot be read, or the static IMEI is unset or has a wrong check digit, so a rotation never fails for those reasons.
 
 ### SIM-swap flow
 
-The modem turns its radio on by itself a few seconds into startup. When a SIM swap is unfinished, `blue-merle-radio-guard` (S16) turns it off first, so the temporary IMEIs are never transmitted; the completion step then writes the final IMEIs and turns it on. The same applies when airplane mode is on, which GL's firmware otherwise applies only after the SIMs have registered. The admin page warns if the radio was already on.
+The modem turns its radio on by itself a few seconds into startup. When a SIM swap is unfinished, `blue-merle-radio-guard` (S16) turns it off first, so the temporary IMEIs are never transmitted; the completion step then writes the final IMEIs and turns it on. The same applies when airplane mode is on, which GL's firmware otherwise applies only after the SIMs have registered. Both web pages warn if the radio was already on.
 
-**The margin is small, so retest this after every Mudi 7 firmware update.** On firmware 4.10.4 the modem first answers commands about 36 seconds into startup, the guard's radio-off command goes out by about 38 seconds, and without the guard the radio comes on somewhere between 35 and 39 seconds. The guard found the radio still off in all 7 tested startups, but it has at most a few seconds to spare, and a firmware update can change that. After updating, restart with airplane mode on and again during a SIM swap: the admin page must show no startup warning, and the SIMs must not register while airplane mode is on.
+**The margin is small, so retest this after every Mudi 7 firmware update.** On firmware 4.10.4 the modem first answers commands about 36 seconds into startup, the guard's radio-off command goes out by about 38 seconds, and without the guard the radio comes on somewhere between 35 and 39 seconds. The guard found the radio still off in all 7 tested startups, but it has at most a few seconds to spare, and a firmware update can change that. After updating, restart with airplane mode on and again during a SIM swap: the Blue Merle web page must show no startup warning, and the SIMs must not register while airplane mode is on.
 
 The problem with a naive swap: if the modem ever holds *old SIM + new IMEI* (or vice versa), the two identities become linkable. Blue Merle splits the swap across a power cycle so they never coexist on air:
 
-1. **Stage 1** (`blue-merle sim-swap`, touchscreen, or LuCI): RF off → random **throwaway** IMEIs written to both slots → state saved → device powers off
+1. **Stage 1** (`blue-merle sim-swap`, touchscreen, or either web page): RF off → random **throwaway** IMEIs written to both slots → state saved → device powers off
 2. You swap SIM(s) - and ideally location - while it's off
 3. **Stage 2** (S25, automatic on next boot): final IMEIs (per your configured modes) are written *before* the modem's first attach; the throwaway IMEIs never register
 
@@ -508,7 +525,7 @@ config blue-merle 'options'
     option touch_enabled        '1'        # touchscreen trigger preference
 ```
 
-All values are editable from the LuCI page (changes apply instantly) or via `uci set blue-merle.options.<name>=<value> && uci commit blue-merle`. The admin page validates every value before saving it. A value set with `uci` is not checked when saved: an invalid IMEI mode or static IMEI falls back to Random.
+All values are editable from either web page (changes apply instantly) or via `uci set blue-merle.options.<name>=<value> && uci commit blue-merle`. The admin page validates every value before saving it. A value set with `uci` is not checked when saved: an invalid IMEI mode or static IMEI falls back to Random.
 
 ---
 
@@ -524,7 +541,7 @@ cd blue-merle-v2
 ./build-ipk.sh
 ```
 
-Needs only `bash`, `tar`, and `gzip`. Produces `blue-merle-v2_1.2.0-Script-Local.ipk` from the `files/` tree, bundling the pre-compiled `blue-merle-touch` binary. **Use for:** day-to-day development and offline builds.
+Needs `bash`, `tar`, `gzip`, `ar` and `file`. Produces `blue-merle-v2_1.2.0-Script-Local.ipk` from the `files/` tree and `src/gl-page/`, bundling the pre-compiled `blue-merle-touch` binary. **Use for:** day-to-day development and offline builds.
 
 ### 2. OpenWrt SDK - `Makefile`
 
@@ -633,7 +650,7 @@ This checks the syntax of the shell, Lua, JSON and JavaScript files, runs the un
 opkg remove blue-merle-v2
 ```
 
-`prerm` stops and disables all services and **restores the full factory identity** (IMEIs, MACs, SSIDs, passwords, hostname, USB serial, IPv6 prefix) and GL's log settings; `postrm` re-enables GL-iNet's BSSID randomization and removes runtime state. With airplane mode on, the factory IMEIs are written but not transmitted. Factory state in `/etc/config/blue-merle` is intentionally left behind so a future reinstall keeps the original values - delete it for a clean slate:
+`prerm` stops and disables all services and **restores the full factory identity** (IMEIs, MACs, SSIDs, passwords, hostname, USB serial, IPv6 prefix) and GL's log settings, and removes both web pages; `postrm` re-enables GL-iNet's BSSID randomization and removes runtime state. With airplane mode on, the factory IMEIs are written but not transmitted. Factory state in `/etc/config/blue-merle` is intentionally left behind so a future reinstall keeps the original values - delete it for a clean slate:
 
 ```sh
 rm /etc/config/blue-merle
@@ -653,7 +670,7 @@ Blue Merle does not change these:
 
 ## Project Status
 
-1.2.0 adds the GL admin panel page. On the same router it was used for both rotations, a SIM swap, the settings and the hidden values, in all three panel themes, and installed as an upgrade from 1.1.0. Restore Factory has not been run from the new page.
+1.2.0 adds the GL admin panel page. On the same router it was used for both rotations, a SIM swap, the settings and the hidden values, in all three panel themes, and installed as an upgrade from 1.1.0, then as the SDK-built package. Restore Factory has not been run from the new page.
 
 1.1.0 was tested on a GL-E5800NA with firmware 4.10.4 and live SIMs: IMEI rotation in all three modes and re-registration, airplane mode, SIM swap, Restore Factory, upgrade from 1.0.0, wireless/system rotation by hand and at startup, saved repeater networks, the USB serial with and without a computer connected, the log settings, the touchscreen trigger and its cancel screen, and installing the SDK-built package.
 
@@ -677,6 +694,7 @@ blue-merle-v2/
 │   └── previews/                PNG previews of the frames (embedded above)
 ├── tests/                       ci.sh, unit tests, fake-router run, touch program check (no router)
 ├── docs/RELEASING.md            how to cut a release
+├── docs/releases/               release notes, one file per version
 ├── assets/                      README screenshots and videos
 └── files/                       package payload (mirrors the device filesystem)
     ├── usr/bin/blue-merle       CLI entry point (ash)

@@ -1,0 +1,139 @@
+-- blue-merle v2: what GL's web interface may ask the router.
+-- Loaded by GL's RPC server; every function in the returned table is callable.
+
+local cjson = require("cjson")
+
+local BACKEND = "/usr/libexec/blue-merle"
+
+-- The backend commands the page may start.
+local ACTIONS = { rotate = true, rotate_wireless = true, restore = true, sim_swap = true }
+
+-- The settings the page may change. The backend checks each value.
+local OPTIONS = {}
+for name in ([[randomize_on_boot randomize_mac randomize_ssid randomize_hostname
+    randomize_password rotate_usb rotate_ipv6 touch_enabled imei_mode_slot1
+    imei_mode_slot2 static_imei_slot1 static_imei_slot2 register_timeout log_level
+    syslog_store clear_repeater clear_sim_records]]):gmatch("%S+") do
+    OPTIONS[name] = true
+end
+
+-- A rotation, restore or SIM swap, wherever it was started from.
+local BUSY_CHECK = [[pgrep -f "bin/blue-merle (rotate|restore|sim-swap)"]]
+
+-- A job must not inherit the web server's sockets (their numbers go above 9),
+-- and the web server has no PATH to pass on.
+local CLEAN_START = [[for p in /proc/$$/fd/*; do n=${p##*/}; ]]
+    .. [[[ "$n" -gt 2 ] 2>/dev/null && eval "exec $n>&-"; done; ]]
+    .. [[PATH=/usr/sbin:/usr/bin:/sbin:/bin exec ]]
+
+-- What get_status hands out: nothing from the factory, and no Wi-Fi passwords.
+local FIELDS = {
+    "version", "imei1", "imei2", "ssid", "hostname", "radio", "airplane",
+    "swap_pending", "last_imei_rotate", "last_wireless_rotate", "last_error",
+    "guest_ssid", "mac_2g", "mac_5g", "mac_6g", "mac_sta", "mac_guest2g",
+    "mac_guest5g", "mac_guest6g", "mac_lan", "usb_serial", "usb_live", "ula",
+    "opt_boot", "opt_mac", "opt_ssid", "opt_hostname", "opt_password", "opt_usb",
+    "opt_ipv6", "touch_enabled", "imei_mode_slot1", "imei_mode_slot2",
+    "static_imei_slot1", "static_imei_slot2", "register_timeout", "log_level",
+    "syslog_store", "opt_clear_repeater", "opt_clear_sim",
+}
+
+-- Each of these is sent only when the page asks for it by a button.
+local PASSWORDS = { "wifi2g_key", "guest2g_key" }
+local FACTORY = {
+    "factory_i1", "factory_i2", "factory_ssid", "factory_guest_ssid", "factory_host",
+    "factory_mac_2g", "factory_mac_5g", "factory_mac_6g", "factory_mac_sta",
+    "factory_mac_guest2g", "factory_mac_guest5g", "factory_mac_guest6g",
+    "factory_mac_lan", "factory_usb", "factory_ula", "factory_wifi2g_key",
+    "factory_guest2g_key",
+}
+local NETWORK = { "reg1", "reg2", "operator1", "operator2", "signal1", "signal2" }
+
+-- io.popen, as GL's own scripts use: its web server has no require("ngx.pipe").
+local function run(command)
+    local pipe = io.popen(command)
+    if not pipe then return "" end
+    local out = pipe:read("*a")
+    pipe:close()
+    return out or ""
+end
+
+local function job_running()
+    return run(BUSY_CHECK):match("%d") ~= nil
+end
+
+local M = {}
+
+-- The named fields of one backend answer, and nothing else from it.
+local function ask(command, names)
+    local ok, answer = pcall(cjson.decode, run(BACKEND .. " " .. command .. " 2>/dev/null"))
+    if not ok or type(answer) ~= "table" then
+        return { error = "Blue Merle did not answer" }
+    end
+    local result = {}
+    for _, name in ipairs(names) do
+        result[name] = answer[name]
+    end
+    return result
+end
+
+function M.get_status()
+    return ask("status", FIELDS)
+end
+
+function M.get_passwords()
+    return ask("status", PASSWORDS)
+end
+
+-- The SIM commands behind these are not sent while an operation is using the modem.
+function M.get_network()
+    if job_running() then
+        return { error = "Blue Merle is working" }
+    end
+    return ask("imsi", NETWORK)
+end
+
+function M.get_factory()
+    local result = ask("status", FACTORY)
+    if not result.error and not job_running() then
+        local sim = ask("imsi", { "slot1", "slot2" })
+        result.imsi1, result.imsi2 = sim.slot1, sim.slot2
+    end
+    return result
+end
+
+function M.start_action(args)
+    local action = type(args) == "table" and args.action
+    if not ACTIONS[action] then
+        return { error = "Unknown action" }
+    end
+    if job_running() then
+        return { error = "Blue Merle is already working. Wait for it to finish." }
+    end
+    local out = run(CLEAN_START .. BACKEND .. " " .. action .. " 2>/dev/null")
+    if not out:find('"started":true', 1, true) then
+        return { error = "The action did not start" }
+    end
+    return { started = true }
+end
+
+-- Letters and digits only, so a value is safe inside the command line.
+function M.set_option(args)
+    local key = type(args) == "table" and args.key
+    local value = type(args) == "table" and args.value
+    if not OPTIONS[key] or type(value) ~= "string" or not value:match("^%w+$") then
+        return { error = "That setting or value is not allowed" }
+    end
+    local out = run(CLEAN_START .. BACKEND .. " 'set:" .. key .. "=" .. value .. "' 2>/dev/null")
+    if not out:find('"saved":true', 1, true) then
+        return { error = out:match('"error":"([^"]*)"') or "The setting was not saved" }
+    end
+    return { saved = true }
+end
+
+-- Output of the latest operation, and whether one is still running.
+function M.get_log()
+    return { log = run(BACKEND .. " log 2>/dev/null"), running = job_running() }
+end
+
+return M

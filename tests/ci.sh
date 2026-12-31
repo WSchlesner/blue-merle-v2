@@ -7,7 +7,7 @@ if [ ! -f /.dockerenv ] && [ ! -f /run/.containerenv ]; then
     exit 2
 fi
 cd "$(dirname "$0")/.." || exit 1
-apk add -q bash nodejs lua5.1 lua5.1-cjson lua5.1-bitop || exit 1
+apk add -q bash nodejs lua5.1 lua5.1-cjson lua5.1-bitop binutils file make tar || exit 1
 ln -sf /usr/bin/lua5.1 /usr/bin/lua
 FAILS=0
 
@@ -28,18 +28,18 @@ check_shell() {
 }
 
 check_lua_and_json() {
-    for f in files/lib/blue-merle/*.lua; do
+    for f in files/lib/blue-merle/*.lua files/usr/lib/oui-httpd/rpc/*; do
         must "Lua syntax: $f" lua -e "assert(loadfile('$f'))"
     done
     for f in files/usr/share/blue-merle/*.json files/usr/share/luci/menu.d/*.json \
-        files/usr/share/rpcd/acl.d/*.json; do
+        files/usr/share/rpcd/acl.d/*.json files/usr/share/oui/menu.d/*.json; do
         must "JSON: $f" lua -e "require('cjson').decode(io.open('$f'):read('*a'))"
     done
 }
 
 # The page ends with a top-level return, so it is parsed as a function body.
 check_javascript() {
-    for f in files/www/luci-static/resources/view/*.js; do
+    for f in files/www/luci-static/resources/view/*.js src/gl-page/*.js; do
         must "JavaScript syntax: $f" \
             node -e 'new Function(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
     done

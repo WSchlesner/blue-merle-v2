@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=blue-merle-v2
-PKG_VERSION:=1.1.0
+PKG_VERSION:=1.2.0
 PKG_RELEASE:=1
 
 PKG_MAINTAINER:=Blue Merle Contributors
@@ -84,6 +84,13 @@ define Package/blue-merle-v2/install
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view
 	$(INSTALL_DATA) ./files/www/luci-static/resources/view/blue_merle.js \
 		$(1)/www/luci-static/resources/view/blue_merle.js
+
+	$(INSTALL_DIR) $(1)/usr/share/oui/menu.d $(1)/usr/lib/oui-httpd/rpc $(1)/www/views
+	$(INSTALL_DATA) ./files/usr/share/oui/menu.d/bluemerle.json $(1)/usr/share/oui/menu.d/bluemerle.json
+	$(INSTALL_DATA) ./files/usr/lib/oui-httpd/rpc/bluemerle     $(1)/usr/lib/oui-httpd/rpc/bluemerle
+	cat ./src/gl-page/identity.js ./src/gl-page/page.js | gzip -9nc \
+		> $(1)/www/views/gl-sdk4-ui-bluemerle.common.js.gz
+	chmod 0644 $(1)/www/views/gl-sdk4-ui-bluemerle.common.js.gz
 endef
 
 define Package/blue-merle-v2/preinst
@@ -194,6 +201,9 @@ fi
 # Capture factory state (idempotent - safe to run on reinstall).
 /usr/bin/blue-merle install
 
+# GL's web server keeps page scripts in its workers; only its own reload replaces them.
+nginx -t -c /etc/nginx/nginx.conf 2>/dev/null && nginx -c /etc/nginx/nginx.conf -s reload 2>/dev/null
+
 echo "blue-merle: installation complete. Rotate identity via: blue-merle rotate"
 exit 0
 endef
@@ -250,6 +260,9 @@ rm -f /etc/blue-merle.last_imei_rotate \
       /etc/blue-merle.last_error \
       /etc/blue-merle.guard_status \
       /etc/blue-merle.guard_warning
+
+# GL's web server keeps page scripts in its workers; only its own reload replaces them.
+nginx -t -c /etc/nginx/nginx.conf 2>/dev/null && nginx -c /etc/nginx/nginx.conf -s reload 2>/dev/null
 
 echo "blue-merle: uninstalled. Factory identity restored."
 exit 0

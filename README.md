@@ -22,7 +22,7 @@ A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle
 
 ## Table of Contents
 
-- [What's New in 1.2.0](#whats-new-in-120)
+- [What's New in 1.2.1](#whats-new-in-121)
 - [Features](#features)
 - [Compatibility](#compatibility)
 - [Quick Start](#quick-start)
@@ -53,9 +53,15 @@ A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle
 
 ---
 
-## What's New in 1.2.0
+## What's New in 1.2.1
 
 **Upgrading from 1.0.0? Read [Upgrading from v1.0.0](#upgrading-from-v100) first.**
+
+- The **IMEI prefix (TAC) list is replaced**. In the public database used to check it, the 1.2.0 prefixes belonged to other devices or were not listed. Update if you use random or deterministic mode, then rotate the IMEIs.
+- The list now holds 16 prefixes of 5G phones and one hotspot. See [IMEI modes](#imei-modes).
+- In deterministic mode the same SIM now gets a different IMEI than before.
+
+### Earlier: 1.2.0
 
 - A **Blue Merle page in GL's own admin panel**, under Applications. LuCI no longer has to be enabled. See [GL admin panel page](#gl-admin-panel-page).
 - It shows the current identity and network state, runs the four actions and changes the same settings as the LuCI page.
@@ -140,20 +146,20 @@ The installer verifies the device model and firmware version before touching any
 
 | Package | Built with | Touchscreen program | Version shown |
 |---|---|---|---|
-| `blue-merle-v2_<version>-Script-Release.ipk` | `build-ipk.sh`, which packages the files as they are | The committed binary, which [you can verify](#verifying-the-touch-daemon) | 1.2.0 |
-| `blue-merle-v2_<version>-SDK-Release.ipk` | The OpenWrt SDK | Compiled from source on GitHub | 1.2.0-1 |
+| `blue-merle-v2_<version>-Script-Release.ipk` | `build-ipk.sh`, which packages the files as they are | The committed binary, which [you can verify](#verifying-the-touch-daemon) | 1.2.1 |
+| `blue-merle-v2_<version>-SDK-Release.ipk` | The OpenWrt SDK | Compiled from source on GitHub | 1.2.1-1 |
 
 Either works, and the commands below use the Script package. Stay with one kind: `opkg` treats the SDK package as the newer of the two and will not install the Script one over it.
 
 ```sh
-scp -O blue-merle-v2_1.2.0-Script-Release.ipk root@192.168.8.1:/tmp/
-ssh root@192.168.8.1 opkg install /tmp/blue-merle-v2_1.2.0-Script-Release.ipk
+scp -O blue-merle-v2_1.2.1-Script-Release.ipk root@192.168.8.1:/tmp/
+ssh root@192.168.8.1 opkg install /tmp/blue-merle-v2_1.2.1-Script-Release.ipk
 ```
 
 Expected output:
 
 ```
-Installing blue-merle-v2 (1.2.0) to root...
+Installing blue-merle-v2 (1.2.1) to root...
 Firmware 4.10.4 confirmed supported.
 Configuring blue-merle-v2.
 blue-merle: capturing factory state...
@@ -324,7 +330,7 @@ Modem:
 
 IMEI generator:
   PASS  lua generator produces valid IMEIs (sample: 356767107342622)
-  PASS  TAC pool present (7 TACs)
+  PASS  TAC pool present (16 TACs)
   PASS  OUI pool present (20 router identities)
 
 Splash frames:
@@ -423,7 +429,7 @@ If a *write* fails, blue-merle deliberately leaves RF **off** rather than transm
 
 ### IMEI modes
 
-**Random** (default) - a TAC from `tac_pool.json` + 6 random serial digits + Luhn check digit. The pool is chosen from 5G sub-6 hotspots and handsets whose band sets should overlap the RG650V-NA's (n2/n5/n12/n25/n41/n66/n70/n71/n77/n78). **The entries have not yet been checked against a TAC database**, so the device and bands listed for each are unconfirmed. This matters: carriers can compare a reported IMEI's expected capabilities against the cell it connects on, and a 4G-only TAC on a 5G NR cell is a contradiction. A Mudi 7 user [reported on the GL.iNet forum](https://forum.gl-inet.com/t/sim-registration-suggestions-of-mudi7-gl-e5800-for-parts-of-europe/68449) being throttled to about 10 Mbps after changing the IMEI; we have not reproduced it. Don't add LTE-only TACs to the pool.
+**Random** (default) - a TAC from `tac_pool.json` + 6 random serial digits + Luhn check digit. The pool holds prefixes of 5G devices sold in North America: iPhone, Galaxy and Pixel phones and one Inseego hotspot, each with at least n2, n5, n66 and n77. Two sources agree on the model of each prefix: the community [MoazEb TAC database](https://github.com/MoazEb/tac-database), and either a Swappa listing or an imei.info lookup. Neither is the official GSMA database, so treat the matches as likely, not certain. Band support is from the maker for the iPhones, Pixels and hotspot, and unconfirmed by the maker for the Galaxy phones. This matters: carriers can compare a reported IMEI's expected capabilities against the cell it connects on, and a 4G-only TAC on a 5G NR cell is a contradiction. A Mudi 7 user [reported on the GL.iNet forum](https://forum.gl-inet.com/t/sim-registration-suggestions-of-mudi7-gl-e5800-for-parts-of-europe/68449) being throttled to about 10 Mbps after changing the IMEI; we have not reproduced it. Don't add LTE-only TACs to the pool.
 
 **Deterministic** - `IMEI = luhn(tac_pool[djb2(IMSI) % n] + serial(djb2(IMSI)))`. The same SIM always maps to the same IMEI, useful when a carrier flags frequent IMEI changes on one subscription. **Privacy trade-off:** djb2 is a public, unkeyed hash - anyone who once observes the IMEI+IMSI pairing can re-derive the link forever. Random is strictly better for unlinkability.
 
@@ -541,7 +547,7 @@ cd blue-merle-v2
 ./build-ipk.sh
 ```
 
-Needs `bash`, `tar`, `gzip`, `ar` and `file`. Produces `blue-merle-v2_1.2.0-Script-Local.ipk` from the `files/` tree and `src/gl-page/`, bundling the pre-compiled `blue-merle-touch` binary. **Use for:** day-to-day development and offline builds.
+Needs `bash`, `tar`, `gzip`, `ar` and `file`. Produces `blue-merle-v2_1.2.1-Script-Local.ipk` from the `files/` tree and `src/gl-page/`, bundling the pre-compiled `blue-merle-touch` binary. **Use for:** day-to-day development and offline builds.
 
 ### 2. OpenWrt SDK - `Makefile`
 
@@ -560,7 +566,7 @@ make defconfig
 make package/blue-merle-v2/compile V=s
 ```
 
-Output: `bin/packages/aarch64_cortex-a53/base/blue-merle-v2_1.2.0-1_aarch64_cortex-a53.ipk`. **Use for:** reproducible/auditable builds or opkg feed submission.
+Output: `bin/packages/aarch64_cortex-a53/base/blue-merle-v2_1.2.1-1_aarch64_cortex-a53.ipk`. **Use for:** reproducible/auditable builds or opkg feed submission.
 
 ### 3. GitHub Actions - both build paths, automatically
 
@@ -574,7 +580,7 @@ Two build workflows run on every pull request into `main`, push to `main`, and r
 Both upload their IPK as a workflow artifact (retained 30 days). On a `v*.*.*` tag, a GitHub Release is created with **both** IPKs attached - the SDK build is the fully-from-source option:
 
 ```sh
-git tag v1.2.0 && git push origin v1.2.0
+git tag v1.2.1 && git push origin v1.2.1
 ```
 
 The full release procedure - version bumping, tagging rules, and a command
@@ -670,6 +676,8 @@ Blue Merle does not change these:
 
 ## Project Status
 
+1.2.1 changes the IMEI prefix list. It passes the automated tests and has not been installed on a router yet.
+
 1.2.0 adds the GL admin panel page. On the same router it was used for both rotations, a SIM swap, the settings and the hidden values, in all three panel themes, and installed as an upgrade from 1.1.0, then as the SDK-built package. Restore Factory has not been run from the new page.
 
 1.1.0 was tested on a GL-E5800NA with firmware 4.10.4 and live SIMs: IMEI rotation in all three modes and re-registration, airplane mode, SIM swap, Restore Factory, upgrade from 1.0.0, wireless/system rotation by hand and at startup, saved repeater networks, the USB serial with and without a computer connected, the log settings, the touchscreen trigger and its cancel screen, and installing the SDK-built package.
@@ -713,7 +721,7 @@ blue-merle-v2/
     ├── etc/init.d/              usb (S03), volatile-macs (S9), wireless (S10),
     │                            radio-guard (S16), sim-swap stage 2 (S25), touch (S81)
     ├── usr/share/blue-merle/
-    │   ├── tac_pool.json        5G TACs for IMEI generation (not yet verified)
+    │   ├── tac_pool.json        5G TACs for IMEI generation
     │   ├── oui_pool.json        router + client OUIs with SSID brand mapping
     │   └── screens/*.rgb565     pre-rendered splash frames
     └── www/…/blue_merle.js      LuCI2 admin page (vanilla JS view)

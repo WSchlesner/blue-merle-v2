@@ -77,9 +77,14 @@ const check = (name, ok) => {
     check('it finishes after two', vm.running === false && vm.log === 'blue-merle: done.');
 
     const of = (tag) => nodes(component.render.call(vm, h)).filter((n) => n.tag === tag);
-    const boxes = of('el-checkbox');
-    check('ticks follow the saved settings',
+    const boxes = of('gl-switch');
+    check('switches follow the saved settings',
         boxes[0].data.attrs.value === true && boxes[boxes.length - 1].data.attrs.value === false);
+    // Anything else renders as nothing in GL's panel.
+    const known = ['gl-card', 'gl-button', 'gl-switch', 'el-select', 'el-option', 'el-input',
+        'div', 'span', 'p', 'h4', 'pre', 'table', 'tr', 'td'];
+    check("only controls GL's panel has",
+        nodes(component.render.call(vm, h)).every((n) => !n.tag || known.includes(n.tag)));
     check('a static slot shows its IMEI field', of('el-input').length === 2);
     await boxes[0].data.on.change(false);
     await of('el-select')[0].data.on.change('random');

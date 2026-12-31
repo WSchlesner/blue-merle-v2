@@ -168,10 +168,12 @@ module.exports = (function () {
         var value = vm.status[option[1]];
         // Unticked only if saved as 0, except SIM records, ticked only if 1.
         var on = option[0] === 'clear_sim_records' ? value === '1' : value !== '0';
-        return h('div', { style: { padding: '3px 0' } }, [h('el-checkbox', {
-            attrs: { value: on },
+        // GL's panel has its own switch and no checkbox. The label needs the theme's color.
+        var style = { display: 'flex', alignItems: 'center', padding: '4px 0', color: 'var(--text-regular)' };
+        return h('div', { style: style }, [h('gl-switch', {
+            attrs: { size: 'small', value: on },
             on: { change: function (checked) { return vm.save(option[0], option[1], checked ? '1' : '0'); } }
-        }, option[2])]);
+        }), h('span', { style: { marginLeft: '10px' } }, option[2])]);
     }
 
     function field(h, label, control) {

@@ -248,6 +248,7 @@ module.exports = (function () {
         if (s && s.swap_pending === '1') {
             top.push(h('p', { style: RED }, 'A SIM swap is unfinished. It is retried the next time the Mudi starts.'));
         }
+        if (s && s.warning) { top.push(h('p', { style: RED }, s.warning)); }
         if (s && s.last_error) { top.push(h('p', { style: RED }, 'Last error: ' + s.last_error)); }
         if (s) { top.push(BlueMerleIdentity.summary(h, s)); }
         top.push(h('div', { staticClass: 'btns' }, [button(h, { type: 'primary' }, this.refresh, 'Refresh')]));

@@ -16,7 +16,7 @@ global.window = {
         }
         const replies = {
             get_status: {
-                version: '1.1.0', radio: 'on', ssid: 'NOW-1', opt_boot: '1', opt_clear_sim: '0', imei_mode_slot1: 'static',
+                version: '1.1.0', radio: 'on', warning: 'RADIO-WARNING', ssid: 'NOW-1', opt_boot: '1', opt_clear_sim: '0', imei_mode_slot1: 'static',
             },
             get_passwords: { wifi2g_key: 'secret-now' },
             get_factory: { factory_ssid: 'FACTORY-1', factory_wifi2g_key: 'secret-old', imsi1: '__failed__' },
@@ -59,6 +59,7 @@ const check = (name, ok) => {
     await vm.loadNetwork();
     const shown = () => JSON.stringify(component.render.call(vm, h));
     const asked = (method) => calls.some((c) => c[0] === method);
+    check('the startup radio warning is shown', shown().includes('RADIO-WARNING'));
     check('current identifiers and the network are shown', shown().includes('NOW-1') && shown().includes('home, Example'));
     check('passwords and factory values are not asked for',
         !asked('get_passwords') && !asked('get_factory'));

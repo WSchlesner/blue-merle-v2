@@ -27,6 +27,16 @@ workflow to finish creates the GitHub release; the other attaches its IPK to
 the same tag. GitHub adds the source `zip`/`tar.gz` automatically, so a
 finished release has **4 assets**.
 
+## Release notes
+
+Each version has its notes in `docs/releases/v<version>.md`, kept as a record.
+Commit them before tagging. The workflows write generated notes, so once both
+have finished, apply the file:
+
+```sh
+gh release edit v<version> --notes-file docs/releases/v<version>.md
+```
+
 ## Cutting a release
 
 ```sh

@@ -30,7 +30,7 @@ local CLEAN_START = [[for p in /proc/$$/fd/*; do n=${p##*/}; ]]
 local FIELDS = {
     "version", "imei1", "imei2", "ssid", "hostname", "radio", "airplane",
     "swap_pending", "last_imei_rotate", "last_wireless_rotate", "last_error",
-    "guest_ssid", "mac_2g", "mac_5g", "mac_6g", "mac_sta", "mac_guest2g",
+    "warning", "guest_ssid", "mac_2g", "mac_5g", "mac_6g", "mac_sta", "mac_guest2g",
     "mac_guest5g", "mac_guest6g", "mac_lan", "usb_serial", "usb_live", "ula",
     "opt_boot", "opt_mac", "opt_ssid", "opt_hostname", "opt_password", "opt_usb",
     "opt_ipv6", "touch_enabled", "imei_mode_slot1", "imei_mode_slot2",

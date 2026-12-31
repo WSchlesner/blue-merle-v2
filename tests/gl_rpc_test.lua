@@ -18,13 +18,14 @@ end
 reply = cjson.encode({
     version = "1.1.0", imei1 = "352000111111112", ssid = "HOME-0001",
     wifi2g_key = "secret", guest2g_key = "secret", factory_i1 = "352000222222220",
-    factory_wifi2g_key = "secret",
+    factory_wifi2g_key = "secret", warning = "radio was on",
 })
 local status = api.get_status()
 check("only the status command is run", commands[1] == "/usr/libexec/blue-merle status 2>/dev/null")
 check("shown fields are passed on", status.version == "1.1.0" and status.ssid == "HOME-0001")
 check("Wi-Fi keys stay on the router",
     status.wifi2g_key == nil and status.guest2g_key == nil and status.factory_wifi2g_key == nil)
+check("the startup radio warning is passed on", status.warning == "radio was on")
 check("factory identity stays on the router", status.factory_i1 == nil)
 
 reply = "not json"

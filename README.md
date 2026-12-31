@@ -5,7 +5,7 @@
 [![License: GPL-2.0](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](#license)
 [![Platform](https://img.shields.io/badge/platform-GL--E5800%20(Mudi%207)-orange.svg)](#compatibility)
 
-**Anonymity enhancements for the GL-iNet GL-E5800 (Mudi 7) 5G mobile hotspot** - dual-slot IMEI rotation, MAC/BSSID/SSID/hostname/password randomization, a two-stage SIM-swap flow, and volatile client-MAC storage, controlled from the command line, a LuCI admin page, or the device's touchscreen.
+**Anonymity enhancements for the GL-iNet GL-E5800 (Mudi 7) 5G mobile hotspot** - dual-slot IMEI rotation, MAC/BSSID/SSID/hostname/password randomization, a two-stage SIM-swap flow, and volatile client-MAC storage, controlled from the command line, GL's admin panel, a LuCI admin page, or the device's touchscreen.
 
 A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle) for the Mudi 7. The original targeted the GL-E750 Mudi; the Mudi 7 ships with a completely different modem (Quectel RG650V-NA, integrated MHI instead of USB), a rewritten `gl_modem` wrapper, dual SIM + eSIM support, a touchscreen instead of a hardware switch, and a new UCI layout - so almost all of it had to be rewritten.
 
@@ -22,7 +22,7 @@ A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle
 
 ## Table of Contents
 
-- [What's New in 1.1.0](#whats-new-in-110)
+- [What's New in 1.2.0](#whats-new-in-120)
 - [Features](#features)
 - [Compatibility](#compatibility)
 - [Quick Start](#quick-start)
@@ -53,9 +53,18 @@ A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle
 
 ---
 
-## What's New in 1.1.0
+## What's New in 1.2.0
 
 **Upgrading from 1.0.0? Read [Upgrading from v1.0.0](#upgrading-from-v100) first.**
+
+- A **Blue Merle page in GL's own admin panel**, under Applications. LuCI no longer has to be enabled. See [GL admin panel page](#gl-admin-panel-page).
+- It shows the current identity and network state, runs the four actions and changes the same settings as the LuCI page.
+- Wi-Fi passwords, factory values and the IMSI appear only when you ask for them.
+- Installing or removing the package reloads GL's web server, so the panel picks up the change.
+
+Upgrading from 1.1.0 is a normal `opkg install`. Your identity and settings are kept.
+
+### Earlier: 1.1.0
 
 Fixed since 1.0.0:
 
@@ -93,9 +102,9 @@ New:
 | **Airplane mode respected** | No Blue Merle operation turns the radio on while airplane mode is on |
 | **Two-stage SIM swap** | Throwaway IMEIs written before poweroff; final IMEIs written on next boot *before* the modem first attaches - neither real identity bridges the swap |
 | **Volatile client MACs** | `tmpfs` mounted over GL-iNet's client-MAC database - connected-device history never reaches flash |
-| **Network visibility** | Per-slot registration state, operator, and signal in both the CLI and LuCI |
+| **Network visibility** | Per-slot registration state, operator, and signal in the CLI and both web pages |
 | **Health check** | `blue-merle check` - read-only self-test of the modem, generator, frames, and services |
-| **Three control surfaces** | CLI over SSH, LuCI admin page, and a 2-second touchscreen long-press for SIM swap (with a 5-second cancel) |
+| **Control surfaces** | CLI over SSH, a page in GL's admin panel, a LuCI admin page, and a 2-second touchscreen long-press for SIM swap (with a 5-second cancel) |
 | **GL-iNet UI sync** | Settings → About Device shows the new IMEI automatically after every rotation |
 | **Splash screens** | Eight full-screen status frames written straight to the framebuffer during operations |
 
@@ -106,7 +115,7 @@ New:
 | | |
 |---|---|
 | **Device** | GL-iNet GL-E5800 (Mudi 7) |
-| **Firmware** | GL.iNet 4.10.x (OpenWrt 23.05.4); 1.1.0 is tested on 4.10.4. 4.8.3 and 4.8.5 still install, but were last tested with 1.0.0 |
+| **Firmware** | GL.iNet 4.10.x (OpenWrt 23.05.4); 1.2.0 is tested on 4.10.4. 4.8.3 and 4.8.5 still install, but were last tested with 1.0.0 |
 | **Modem firmware** | `RG650VNA01ACR02A04G8G` (same on 4.8.3, 4.8.5 and 4.10.4) |
 | **Region** | Tested on the North American model (GL-E5800NA) only |
 | **Architecture** | `aarch64_cortex-a53` |
@@ -120,7 +129,7 @@ The installer verifies the device model and firmware version before touching any
 
 ## Quick Start
 
-**1. Enable LuCI** (bundled with the firmware, off by default - no internet required):
+**1. Enable LuCI** (optional: GL's admin panel has its own Blue Merle page. LuCI is bundled with the firmware, off by default, and needs no internet):
 
 1. Open the GL-iNet web UI at `http://192.168.8.1`
 2. Go to **System → Advanced Settings**
@@ -131,20 +140,20 @@ The installer verifies the device model and firmware version before touching any
 
 | Package | Built with | Touchscreen program | Version shown |
 |---|---|---|---|
-| `blue-merle-v2_<version>-Script-Release.ipk` | `build-ipk.sh`, which packages the files as they are | The committed binary, which [you can verify](#verifying-the-touch-daemon) | 1.1.0 |
-| `blue-merle-v2_<version>-SDK-Release.ipk` | The OpenWrt SDK | Compiled from source on GitHub | 1.1.0-1 |
+| `blue-merle-v2_<version>-Script-Release.ipk` | `build-ipk.sh`, which packages the files as they are | The committed binary, which [you can verify](#verifying-the-touch-daemon) | 1.2.0 |
+| `blue-merle-v2_<version>-SDK-Release.ipk` | The OpenWrt SDK | Compiled from source on GitHub | 1.2.0-1 |
 
 Either works, and the commands below use the Script package. Stay with one kind: `opkg` treats the SDK package as the newer of the two and will not install the Script one over it.
 
 ```sh
-scp -O blue-merle-v2_1.1.0-Script-Release.ipk root@192.168.8.1:/tmp/
-ssh root@192.168.8.1 opkg install /tmp/blue-merle-v2_1.1.0-Script-Release.ipk
+scp -O blue-merle-v2_1.2.0-Script-Release.ipk root@192.168.8.1:/tmp/
+ssh root@192.168.8.1 opkg install /tmp/blue-merle-v2_1.2.0-Script-Release.ipk
 ```
 
 Expected output:
 
 ```
-Installing blue-merle-v2 (1.1.0) to root...
+Installing blue-merle-v2 (1.2.0) to root...
 Firmware 4.10.4 confirmed supported.
 Configuring blue-merle-v2.
 blue-merle: capturing factory state...
@@ -168,7 +177,7 @@ blue-merle check     # everything should PASS
 blue-merle rotate    # first identity rotation
 ```
 
-The admin page is under **Services → Blue Merle** in LuCI. The installed version is shown at the bottom.
+The page is under **Applications → Blue Merle** in GL's admin panel, and under **Services → Blue Merle** in LuCI. The installed version is shown at the bottom.
 
 > **After installing or upgrading**, open the admin page in a private window, or clear the browser's cache for the site. The browser can keep running the previous page, and a hard refresh does not always replace it.
 
@@ -515,7 +524,7 @@ cd blue-merle-v2
 ./build-ipk.sh
 ```
 
-Needs only `bash`, `tar`, and `gzip`. Produces `blue-merle-v2_1.1.0-Script-Local.ipk` from the `files/` tree, bundling the pre-compiled `blue-merle-touch` binary. **Use for:** day-to-day development and offline builds.
+Needs only `bash`, `tar`, and `gzip`. Produces `blue-merle-v2_1.2.0-Script-Local.ipk` from the `files/` tree, bundling the pre-compiled `blue-merle-touch` binary. **Use for:** day-to-day development and offline builds.
 
 ### 2. OpenWrt SDK - `Makefile`
 
@@ -534,7 +543,7 @@ make defconfig
 make package/blue-merle-v2/compile V=s
 ```
 
-Output: `bin/packages/aarch64_cortex-a53/base/blue-merle-v2_1.1.0-1_aarch64_cortex-a53.ipk`. **Use for:** reproducible/auditable builds or opkg feed submission.
+Output: `bin/packages/aarch64_cortex-a53/base/blue-merle-v2_1.2.0-1_aarch64_cortex-a53.ipk`. **Use for:** reproducible/auditable builds or opkg feed submission.
 
 ### 3. GitHub Actions - both build paths, automatically
 
@@ -548,7 +557,7 @@ Two build workflows run on every pull request into `main`, push to `main`, and r
 Both upload their IPK as a workflow artifact (retained 30 days). On a `v*.*.*` tag, a GitHub Release is created with **both** IPKs attached - the SDK build is the fully-from-source option:
 
 ```sh
-git tag v1.1.0 && git push origin v1.1.0
+git tag v1.2.0 && git push origin v1.2.0
 ```
 
 The full release procedure - version bumping, tagging rules, and a command
@@ -644,11 +653,13 @@ Blue Merle does not change these:
 
 ## Project Status
 
+1.2.0 adds the GL admin panel page. On the same router it was used for both rotations, a SIM swap, the settings and the hidden values, in all three panel themes, and installed as an upgrade from 1.1.0. Restore Factory has not been run from the new page.
+
 1.1.0 was tested on a GL-E5800NA with firmware 4.10.4 and live SIMs: IMEI rotation in all three modes and re-registration, airplane mode, SIM swap, Restore Factory, upgrade from 1.0.0, wireless/system rotation by hand and at startup, saved repeater networks, the USB serial with and without a computer connected, the log settings, the touchscreen trigger and its cancel screen, and installing the SDK-built package.
 
 **Future testing:**
 
-- [ ] The EU model (1.1.0 has only been tested on the North American model)
+- [ ] The EU model (Blue Merle has only been tested on the North American model)
 
 ---
 

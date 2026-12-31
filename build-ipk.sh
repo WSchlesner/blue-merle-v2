@@ -82,6 +82,13 @@ install -d "$STAGING/www/luci-static/resources/view"
 install -m 0644 "$REPO/files/www/luci-static/resources/view/blue_merle.js" \
     "$STAGING/www/luci-static/resources/view/blue_merle.js"
 
+# Page in GL's admin panel (gzipped, as the panel's own pages are)
+install -d "$STAGING/usr/share/oui/menu.d" "$STAGING/usr/lib/oui-httpd/rpc" "$STAGING/www/views"
+install -m 0644 "$REPO/files/usr/share/oui/menu.d/bluemerle.json" "$STAGING/usr/share/oui/menu.d/bluemerle.json"
+install -m 0644 "$REPO/files/usr/lib/oui-httpd/rpc/bluemerle"     "$STAGING/usr/lib/oui-httpd/rpc/bluemerle"
+gzip -9nc "$REPO/files/www/views/gl-sdk4-ui-bluemerle.common.js" > "$STAGING/www/views/gl-sdk4-ui-bluemerle.common.js.gz"
+chmod 0644 "$STAGING/www/views/gl-sdk4-ui-bluemerle.common.js.gz"
+
 # ── Installed size (kB) ───────────────────────────────────────────────────────
 
 INSTALLED_SIZE=$(du -sk "$STAGING" | awk '{print $1}')
@@ -190,6 +197,9 @@ fi
 
 /usr/bin/blue-merle install
 
+# GL's web server keeps page scripts in its workers; only its own reload replaces them.
+nginx -t -c /etc/nginx/nginx.conf 2>/dev/null && nginx -c /etc/nginx/nginx.conf -s reload 2>/dev/null
+
 echo "blue-merle: installation complete. Rotate identity via: blue-merle rotate"
 exit 0
 POSTINST
@@ -246,6 +256,9 @@ rm -f /etc/blue-merle.last_imei_rotate \
       /etc/blue-merle.last_error \
       /etc/blue-merle.guard_status \
       /etc/blue-merle.guard_warning
+
+# GL's web server keeps page scripts in its workers; only its own reload replaces them.
+nginx -t -c /etc/nginx/nginx.conf 2>/dev/null && nginx -c /etc/nginx/nginx.conf -s reload 2>/dev/null
 
 echo "blue-merle: uninstalled. Factory identity restored."
 exit 0

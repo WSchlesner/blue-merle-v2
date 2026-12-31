@@ -7,7 +7,7 @@ if [ ! -f /.dockerenv ] && [ ! -f /run/.containerenv ]; then
     exit 2
 fi
 cd "$(dirname "$0")/.." || exit 1
-apk add -q bash nodejs lua5.1 lua5.1-cjson lua5.1-bitop || exit 1
+apk add -q bash nodejs lua5.1 lua5.1-cjson lua5.1-bitop binutils file make tar || exit 1
 ln -sf /usr/bin/lua5.1 /usr/bin/lua
 FAILS=0
 

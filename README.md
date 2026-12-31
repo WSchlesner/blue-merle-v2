@@ -28,6 +28,7 @@ A ground-up rewrite of [SRLabs' blue-merle](https://github.com/srlabs/blue-merle
 - [Quick Start](#quick-start)
 - [Usage](#usage)
   - [LuCI admin page](#luci-admin-page)
+  - [GL admin panel page](#gl-admin-panel-page)
   - [Command line](#command-line)
   - [Touchscreen trigger](#touchscreen-trigger)
   - [Health check](#health-check)
@@ -209,6 +210,10 @@ If a firmware update already removed Blue Merle, there is nothing to prepare: ju
 | **Last Command Log** | Output of the most recent operation (`/tmp/blue-merle.log`). |
 
 A rotation restarts the Mudi's local network for a few seconds. The page reloads once the Mudi answers again.
+
+### GL admin panel page
+
+**Applications → Blue Merle** in GL's own admin panel (`http://192.168.8.1`), with no need to enable LuCI. It shows the current identity, runs the four actions (each after a confirmation) with their log, and changes the same settings as the LuCI page. It does not show factory values or Wi-Fi passwords; use LuCI for those. When a SIM swap powers the Mudi off, the panel returns to its login page.
 
 ### Command line
 
@@ -664,7 +669,10 @@ blue-merle-v2/
 └── files/                       package payload (mirrors the device filesystem)
     ├── usr/bin/blue-merle       CLI entry point (ash)
     ├── usr/bin/blue-merle-touch pre-compiled touch daemon
-    ├── usr/libexec/blue-merle   rpcd exec backend for LuCI (JSON over fs.exec)
+    ├── usr/libexec/blue-merle   backend for both web pages (JSON)
+    ├── usr/lib/oui-httpd/rpc/   what the GL admin panel page may ask for
+    ├── usr/share/oui/menu.d/    its entry in the GL panel's menu
+    ├── www/views/               the GL admin panel page
     ├── lib/blue-merle/
     │   ├── functions.sh         AT helpers, IMEI/MAC/SSID generation, RF and splash control
     │   ├── privacy.sh           logging, saved networks, factory IDs, cleanup

@@ -87,8 +87,9 @@ var BlueMerleIdentity = (function () {
         };
         var style = { width: '100%', borderCollapse: 'collapse', color: 'var(--text-regular)' };
         var out = [h('div', { style: { overflowX: 'auto' } }, [h('table', { style: style }, rows(h, vm))]),
-            button(vm.keys ? 'Hide passwords' : 'Show passwords', vm.toggleKeys),
-            button(vm.factory ? 'Hide factory values' : 'Show factory values', vm.toggleFactory)];
+            h('div', { style: { display: 'flex', flexWrap: 'wrap' } }, [
+                button(vm.keys ? 'Hide passwords' : 'Show passwords', vm.toggleKeys),
+                button(vm.factory ? 'Hide factory values' : 'Show factory values', vm.toggleFactory)])];
         if (vm.idError) { out.push(h('p', { style: { color: '#d9534f' } }, vm.idError)); }
         return out;
     }

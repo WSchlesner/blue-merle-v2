@@ -39,7 +39,7 @@ check_lua_and_json() {
 
 # The page ends with a top-level return, so it is parsed as a function body.
 check_javascript() {
-    for f in files/www/luci-static/resources/view/*.js files/www/views/*.js; do
+    for f in files/www/luci-static/resources/view/*.js src/gl-page/*.js; do
         must "JavaScript syntax: $f" \
             node -e 'new Function(require("fs").readFileSync(process.argv[1], "utf8"))' "$f"
     done

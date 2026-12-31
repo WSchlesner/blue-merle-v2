@@ -61,9 +61,22 @@ reply = '{"error":"timeout must be 10-600 seconds"}\n'
 check("the backend's reason is shown",
     api.set_option({ key = "register_timeout", value = "5" }).error == "timeout must be 10-600 seconds")
 
+busy, commands = "", {}
+reply = '{"wifi2g_key":"k1","factory_i1":"f1","factory_wifi2g_key":"fk","ssid":"s","reg1":"home","slot1":"310"}'
+local keys, factory, network = api.get_passwords(), api.get_factory(), api.get_network()
+check("passwords alone", keys.wifi2g_key == "k1" and keys.ssid == nil and keys.factory_i1 == nil)
+check("factory values and IMSI", factory.factory_i1 == "f1" and factory.imsi1 == "310" and factory.wifi2g_key == nil)
+check("network state without the IMSI", network.reg1 == "home" and network.slot1 == nil)
+busy, commands = "99\n", {}
+check("no SIM commands while a job runs",
+    api.get_network().error ~= nil and api.get_factory().imsi1 == nil)
+for _, command in ipairs(commands) do
+    check("not run: " .. command:sub(1, 5), not command:find("blue-merle imsi", 1, true))
+end
+
 local callable = {}
 for name in pairs(api) do callable[#callable + 1] = name end
 table.sort(callable)
-check("only these are callable", table.concat(callable, " ") == "get_log get_status set_option start_action")
+check("only these are callable", table.concat(callable, " ") == "get_factory get_log get_network get_passwords get_status set_option start_action")
 
 os.exit(fails)

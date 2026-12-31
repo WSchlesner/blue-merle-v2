@@ -16,8 +16,11 @@ global.window = {
         }
         const replies = {
             get_status: {
-                version: '1.1.0', radio: 'on', opt_boot: '1', opt_clear_sim: '0', imei_mode_slot1: 'static',
+                version: '1.1.0', radio: 'on', ssid: 'NOW-1', opt_boot: '1', opt_clear_sim: '0', imei_mode_slot1: 'static',
             },
+            get_passwords: { wifi2g_key: 'secret-now' },
+            get_factory: { factory_ssid: 'FACTORY-1', factory_wifi2g_key: 'secret-old', imsi1: '__failed__' },
+            get_network: { reg1: 'home', operator1: 'Example' },
             get_log: { log: 'blue-merle: done.', running },
             start_action: { started: true },
         };
@@ -25,8 +28,8 @@ global.window = {
     },
 };
 
-const file = 'files/www/views/gl-sdk4-ui-bluemerle.common.js';
-const component = new Function('module', 'return eval(' + JSON.stringify(fs.readFileSync(file, 'utf8')) + ')')({});
+const source = ['identity', 'page'].map((n) => fs.readFileSync('src/gl-page/' + n + '.js', 'utf8')).join('');
+const component = new Function('module', 'return eval(' + JSON.stringify(source) + ')')({});
 const vm = component.data();
 for (const name of Object.keys(component.methods)) vm[name] = component.methods[name].bind(vm);
 const scheduled = [];
@@ -53,6 +56,20 @@ const check = (name, ok) => {
 
 (async () => {
     await vm.load();
+    await vm.loadNetwork();
+    const shown = () => JSON.stringify(component.render.call(vm, h));
+    const asked = (method) => calls.some((c) => c[0] === method);
+    check('current identifiers and the network are shown', shown().includes('NOW-1') && shown().includes('home, Example'));
+    check('passwords and factory values are not asked for',
+        !asked('get_passwords') && !asked('get_factory'));
+    await press('Show factory values');
+    check('factory values are shown on request', shown().includes('FACTORY-1') && shown().includes('Could not read'));
+    check('their passwords stay masked', !shown().includes('secret-'));
+    await press('Show passwords');
+    check('passwords are shown on request', shown().includes('secret-now') && shown().includes('secret-old'));
+    await press('Hide passwords');
+    await press('Hide factory values');
+    check('both can be hidden again', !shown().includes('secret-') && !shown().includes('FACTORY-1'));
     for (const label of ['Rotate IMEIs', 'Rotate Wireless/System', 'SIM Swap', 'Restore Factory']) {
         press(label);
         press('Cancel');
@@ -67,7 +84,7 @@ const check = (name, ok) => {
     await press('Yes, Rotate IMEIs');
     check('confirming starts that action only', started().join() === 'rotate');
     check('actions are disabled while it runs',
-        buttons().filter((n) => n.data.attrs.disabled).length === 4);
+        buttons().filter((n) => n.data.attrs && n.data.attrs.disabled).length === 4);
 
     await vm.poll();
     running = false;
@@ -83,6 +100,7 @@ const check = (name, ok) => {
     // Anything else renders as nothing in GL's panel.
     const known = ['gl-card', 'gl-button', 'gl-switch', 'el-select', 'el-option', 'el-input',
         'div', 'span', 'p', 'h4', 'pre', 'table', 'tr', 'td'];
+
     check("only controls GL's panel has",
         nodes(component.render.call(vm, h)).every((n) => !n.tag || known.includes(n.tag)));
     check('a static slot shows its IMEI field', of('el-input').length === 2);

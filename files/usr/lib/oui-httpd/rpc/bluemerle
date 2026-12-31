@@ -26,16 +26,28 @@ local CLEAN_START = [[for p in /proc/$$/fd/*; do n=${p##*/}; ]]
     .. [[[ "$n" -gt 2 ] 2>/dev/null && eval "exec $n>&-"; done; ]]
     .. [[PATH=/usr/sbin:/usr/bin:/sbin:/bin exec ]]
 
--- Only these leave the router: the backend also reports Wi-Fi keys and the
--- factory identity, which this page does not show.
+-- What get_status hands out: nothing from the factory, and no Wi-Fi passwords.
 local FIELDS = {
     "version", "imei1", "imei2", "ssid", "hostname", "radio", "airplane",
     "swap_pending", "last_imei_rotate", "last_wireless_rotate", "last_error",
+    "guest_ssid", "mac_2g", "mac_5g", "mac_6g", "mac_sta", "mac_guest2g",
+    "mac_guest5g", "mac_guest6g", "mac_lan", "usb_serial", "usb_live", "ula",
     "opt_boot", "opt_mac", "opt_ssid", "opt_hostname", "opt_password", "opt_usb",
     "opt_ipv6", "touch_enabled", "imei_mode_slot1", "imei_mode_slot2",
     "static_imei_slot1", "static_imei_slot2", "register_timeout", "log_level",
     "syslog_store", "opt_clear_repeater", "opt_clear_sim",
 }
+
+-- Each of these is sent only when the page asks for it by a button.
+local PASSWORDS = { "wifi2g_key", "guest2g_key" }
+local FACTORY = {
+    "factory_i1", "factory_i2", "factory_ssid", "factory_guest_ssid", "factory_host",
+    "factory_mac_2g", "factory_mac_5g", "factory_mac_6g", "factory_mac_sta",
+    "factory_mac_guest2g", "factory_mac_guest5g", "factory_mac_guest6g",
+    "factory_mac_lan", "factory_usb", "factory_ula", "factory_wifi2g_key",
+    "factory_guest2g_key",
+}
+local NETWORK = { "reg1", "reg2", "operator1", "operator2", "signal1", "signal2" }
 
 -- io.popen, as GL's own scripts use: its web server has no require("ngx.pipe").
 local function run(command)
@@ -52,14 +64,40 @@ end
 
 local M = {}
 
-function M.get_status()
-    local ok, status = pcall(cjson.decode, run(BACKEND .. " status 2>/dev/null"))
-    if not ok or type(status) ~= "table" then
+-- The named fields of one backend answer, and nothing else from it.
+local function ask(command, names)
+    local ok, answer = pcall(cjson.decode, run(BACKEND .. " " .. command .. " 2>/dev/null"))
+    if not ok or type(answer) ~= "table" then
         return { error = "Blue Merle did not answer" }
     end
     local result = {}
-    for _, name in ipairs(FIELDS) do
-        result[name] = status[name]
+    for _, name in ipairs(names) do
+        result[name] = answer[name]
+    end
+    return result
+end
+
+function M.get_status()
+    return ask("status", FIELDS)
+end
+
+function M.get_passwords()
+    return ask("status", PASSWORDS)
+end
+
+-- The SIM commands behind these are not sent while an operation is using the modem.
+function M.get_network()
+    if job_running() then
+        return { error = "Blue Merle is working" }
+    end
+    return ask("imsi", NETWORK)
+end
+
+function M.get_factory()
+    local result = ask("status", FACTORY)
+    if not result.error and not job_running() then
+        local sim = ask("imsi", { "slot1", "slot2" })
+        result.imsi1, result.imsi2 = sim.slot1, sim.slot2
     end
     return result
 end

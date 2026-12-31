@@ -86,7 +86,8 @@ install -m 0644 "$REPO/files/www/luci-static/resources/view/blue_merle.js" \
 install -d "$STAGING/usr/share/oui/menu.d" "$STAGING/usr/lib/oui-httpd/rpc" "$STAGING/www/views"
 install -m 0644 "$REPO/files/usr/share/oui/menu.d/bluemerle.json" "$STAGING/usr/share/oui/menu.d/bluemerle.json"
 install -m 0644 "$REPO/files/usr/lib/oui-httpd/rpc/bluemerle"     "$STAGING/usr/lib/oui-httpd/rpc/bluemerle"
-gzip -9nc "$REPO/files/www/views/gl-sdk4-ui-bluemerle.common.js" > "$STAGING/www/views/gl-sdk4-ui-bluemerle.common.js.gz"
+cat "$REPO/src/gl-page/identity.js" "$REPO/src/gl-page/page.js" \
+    | gzip -9nc > "$STAGING/www/views/gl-sdk4-ui-bluemerle.common.js.gz"
 chmod 0644 "$STAGING/www/views/gl-sdk4-ui-bluemerle.common.js.gz"
 
 # ── Installed size (kB) ───────────────────────────────────────────────────────

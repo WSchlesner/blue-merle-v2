@@ -64,7 +64,7 @@ ssh "$HOST" 'rm -f /www/luci-static/resources/view/blue-merle.js'
 ssh "$HOST" 'mkdir -p /usr/share/oui/menu.d /usr/lib/oui-httpd/rpc /www/views'
 scp -O "$REPO/files/usr/share/oui/menu.d/bluemerle.json" "$HOST:/usr/share/oui/menu.d/bluemerle.json"
 scp -O "$REPO/files/usr/lib/oui-httpd/rpc/bluemerle" "$HOST:/usr/lib/oui-httpd/rpc/bluemerle"
-gzip -9nc "$REPO/files/www/views/gl-sdk4-ui-bluemerle.common.js" | ssh "$HOST" 'cat > /www/views/gl-sdk4-ui-bluemerle.common.js.gz'
+cat "$REPO/src/gl-page/identity.js" "$REPO/src/gl-page/page.js" | gzip -9nc | ssh "$HOST" 'cat > /www/views/gl-sdk4-ui-bluemerle.common.js.gz'
 ssh "$HOST" 'nginx -t -c /etc/nginx/nginx.conf 2>/dev/null && nginx -c /etc/nginx/nginx.conf -s reload 2>/dev/null'
 
 # Reload rpcd so the new ACL is picked up; clear LuCI caches

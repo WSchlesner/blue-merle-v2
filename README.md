@@ -213,7 +213,7 @@ A rotation restarts the Mudi's local network for a few seconds. The page reloads
 
 ### GL admin panel page
 
-**Applications → Blue Merle** in GL's own admin panel (`http://192.168.8.1`), with no need to enable LuCI. It shows the current identity, runs the four actions (each after a confirmation) with their log, and changes the same settings as the LuCI page. It does not show factory values or Wi-Fi passwords; use LuCI for those. When a SIM swap powers the Mudi off, the panel returns to its login page.
+**Applications → Blue Merle** in GL's own admin panel (`http://192.168.8.1`), with no need to enable LuCI. It shows the current identity and network state, runs the four actions (each after a confirmation) with their log, and changes the same settings as the LuCI page. Wi-Fi passwords are masked until you press **Show passwords**. Factory values and the IMSI are only loaded when you press **Show factory values**. When a SIM swap powers the Mudi off, the panel returns to its login page.
 
 ### Command line
 
@@ -660,6 +660,7 @@ blue-merle-v2/
 ├── Makefile                     OpenWrt SDK package recipe
 ├── deploy.sh                    dev deploy over SCP
 ├── src/blue-merle-touch.c       touchscreen daemon (C, statically linked)
+├── src/gl-page/                 the GL admin panel page, joined into one file when packaged
 ├── screens/
 │   ├── generate.py              RGB565 frame generator (dev-side, Python+Pillow)
 │   └── previews/                PNG previews of the frames (embedded above)
@@ -672,7 +673,6 @@ blue-merle-v2/
     ├── usr/libexec/blue-merle   backend for both web pages (JSON)
     ├── usr/lib/oui-httpd/rpc/   what the GL admin panel page may ask for
     ├── usr/share/oui/menu.d/    its entry in the GL panel's menu
-    ├── www/views/               the GL admin panel page
     ├── lib/blue-merle/
     │   ├── functions.sh         AT helpers, IMEI/MAC/SSID generation, RF and splash control
     │   ├── privacy.sh           logging, saved networks, factory IDs, cleanup

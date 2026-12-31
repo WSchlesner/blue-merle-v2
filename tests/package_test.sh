@@ -39,14 +39,14 @@ list "$T/dest" > "$T/dest.list"
 check "both packages install the same files with the same modes" diff "$T/ipk.list" "$T/dest.list"
 
 for f in $(cd "$REPO/files" && find . -type f); do
-    case $f in ./www/views/*) f=$f.gz ;; esac
     [ -f "$T/ipk/$f" ] || { echo "  missing: $f"; MISSING=1; }
 done
 check "every file under files/ is packaged" test -z "$MISSING"
 
 view=www/views/gl-sdk4-ui-bluemerle.common.js
 gzip -dc "$T/ipk/$view.gz" > "$T/view.js"
-check "the page is shipped gzipped and intact" cmp "$T/view.js" "files/$view"
+cat src/gl-page/identity.js src/gl-page/page.js > "$T/joined.js"
+check "the page is shipped gzipped and intact" cmp "$T/view.js" "$T/joined.js"
 
 RELOAD='nginx -c /etc/nginx/nginx.conf -s reload'
 for script in postinst postrm; do

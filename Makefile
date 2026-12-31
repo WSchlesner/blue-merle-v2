@@ -88,7 +88,7 @@ define Package/blue-merle-v2/install
 	$(INSTALL_DIR) $(1)/usr/share/oui/menu.d $(1)/usr/lib/oui-httpd/rpc $(1)/www/views
 	$(INSTALL_DATA) ./files/usr/share/oui/menu.d/bluemerle.json $(1)/usr/share/oui/menu.d/bluemerle.json
 	$(INSTALL_DATA) ./files/usr/lib/oui-httpd/rpc/bluemerle     $(1)/usr/lib/oui-httpd/rpc/bluemerle
-	gzip -9nc ./files/www/views/gl-sdk4-ui-bluemerle.common.js \
+	cat ./src/gl-page/identity.js ./src/gl-page/page.js | gzip -9nc \
 		> $(1)/www/views/gl-sdk4-ui-bluemerle.common.js.gz
 	chmod 0644 $(1)/www/views/gl-sdk4-ui-bluemerle.common.js.gz
 endef

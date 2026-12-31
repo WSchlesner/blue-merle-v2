@@ -21,9 +21,6 @@ module.exports = (function () {
             warning: 'Your real factory identity comes back and is seen by your carrier. Randomization on boot is turned off.'
         }
     };
-    var LABELS = [['version', 'Version'], ['imei1', 'SIM 1 IMEI'], ['imei2', 'SIM 2 / eSIM IMEI'],
-        ['ssid', 'Wi-Fi name'], ['hostname', 'Hostname'], ['radio', 'Radio'],
-        ['last_imei_rotate', 'Last IMEI rotation'], ['last_wireless_rotate', 'Last wireless rotation']];
     var RED = { color: '#d9534f' };
     // [setting, status field, label]
     var BOOT = ['randomize_on_boot', 'opt_boot', 'Randomize identity on boot'];
@@ -55,15 +52,11 @@ module.exports = (function () {
         });
     }
 
-    function value(status, key) {
-        if (key === 'radio') {
-            var radio = { on: 'On', off: 'Off' }[status.radio] || 'Unknown';
-            return status.airplane === '1' ? radio + ' (airplane mode)' : radio;
-        }
-        return status[key] || (key.indexOf('last_') === 0 ? 'Never' : '-');
-    }
-
     var methods = {
+        refresh: function () {
+            this.loadNetwork();
+            return this.load();
+        },
         load: function () {
             var self = this;
             self.error = '';
@@ -111,6 +104,7 @@ module.exports = (function () {
         },
         follow: function (action) {
             this.running = true;
+            this.keys = null;
             this.action = action;
             this.quiet = 0;
             this.lost = 0;
@@ -131,7 +125,7 @@ module.exports = (function () {
                 if (self.quiet < 2) { return self.schedule(); }
                 self.running = false;
                 self.note = 'Finished. Check the log below.';
-                return self.load();
+                return self.refresh();
             }).catch(function () {
                 // Rotations restart the local network for a moment.
                 self.lost += 1;
@@ -227,16 +221,6 @@ module.exports = (function () {
         return body;
     }
 
-    function table(h, status) {
-        var style = { width: '100%', borderCollapse: 'collapse', color: 'var(--text-regular)' };
-        return h('table', { style: style }, LABELS.map(function (row) {
-            return h('tr', [
-                h('td', { style: { padding: '8px 0', width: '45%', color: 'var(--text-weak)' } }, row[1]),
-                h('td', { style: { padding: '8px 0', fontFamily: 'monospace' } }, value(status, row[0]))
-            ]);
-        }));
-    }
-
     function actions(h, vm) {
         var chosen = ACTIONS[vm.pending];
         if (chosen) {
@@ -265,8 +249,8 @@ module.exports = (function () {
             top.push(h('p', { style: RED }, 'A SIM swap is unfinished. It is retried the next time the Mudi starts.'));
         }
         if (s && s.last_error) { top.push(h('p', { style: RED }, 'Last error: ' + s.last_error)); }
-        if (s) { top.push(table(h, s)); }
-        top.push(h('div', { staticClass: 'btns' }, [button(h, { type: 'primary' }, this.load, 'Refresh')]));
+        if (s) { top.push(BlueMerleIdentity.summary(h, s)); }
+        top.push(h('div', { staticClass: 'btns' }, [button(h, { type: 'primary' }, this.refresh, 'Refresh')]));
 
         var bottom = actions(h, this);
         if (this.note) { bottom.push(h('p', { style: { color: 'var(--text-regular)' } }, this.note)); }
@@ -275,23 +259,27 @@ module.exports = (function () {
             bottom.push(h('pre', { style: pre }, this.log));
         }
         var cards = [card(h, 'Blue Merle', top), card(h, 'Actions', bottom)];
-        if (s) { cards.push(card(h, 'Settings', settings(h, this))); }
+        if (s) {
+            cards.splice(1, 0, card(h, 'Identity', BlueMerleIdentity.body(h, this)));
+            cards.push(card(h, 'Settings', settings(h, this)));
+        }
         return h('div', { style: { padding: '20px 0' } }, cards);
     }
 
     return {
         name: 'bluemerle',
         data: function () {
-            return { status: null, error: '', pending: '', running: false, log: '', note: '', action: '', saved: '', saveError: '' };
+            return { status: null, error: '', pending: '', running: false, log: '', note: '', action: '', saved: '', saveError: '',
+                keys: null, factory: null, network: null, idError: '' };
         },
         created: function () {
-            this.load();
+            this.refresh();
             this.check();
         },
         beforeDestroy: function () {
             clearTimeout(this.timer);
         },
-        methods: methods,
+        methods: Object.assign(methods, BlueMerleIdentity.methods(request)),
         render: render
     };
 })();

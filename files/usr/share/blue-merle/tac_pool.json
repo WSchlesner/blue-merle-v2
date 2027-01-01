@@ -1,62 +1,130 @@
 {
-  "_comment": "Curated TAC pool for blue-merle v2 IMEI generation. All TACs must come from sub-6 5G devices whose band set overlaps the RG650V-NA-US (n2/n5/n12/n25/n41/n66/n70/n71/n77/n78). Mobile hotspot TACs preferred over smartphone TACs - closer fingerprint match to the Mudi 7. Verify each TAC at https://hicelltek.com/en/tac-lookup/ and include a source URL in each entry. DO NOT add LTE-only TACs; a user reported throttling (GL.iNet forum thread 68449).",
+  "_comment": "IMEI prefixes (TACs) of 5G devices for the RG650V-NA modem. Add one only when two independent sources agree on the model and the device supports at least n2, n5, n66 and n77. No LTE-only devices.",
   "tacs": [
     {
-      "tac": "86908204",
-      "device": "GL-iNet GL-X3000 Spitz AX",
+      "tac": "35601126",
+      "device": "Apple iPhone 14 Pro (A2650)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31; bands: https://support.apple.com/en-us/111849"
+    },
+    {
+      "tac": "35329470",
+      "device": "Apple iPhone 14 Pro (A2650)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31; bands: https://support.apple.com/en-us/111849"
+    },
+    {
+      "tac": "35343165",
+      "device": "Apple iPhone 15 Pro (A2848)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31; bands: https://support.apple.com/en-us/111829"
+    },
+    {
+      "tac": "35547349",
+      "device": "Apple iPhone 15 Pro (A2848)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31; bands: https://support.apple.com/en-us/111829"
+    },
+    {
+      "tac": "35672749",
+      "device": "Apple iPhone 16 Pro (A3083)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31; bands: https://support.apple.com/en-us/121031"
+    },
+    {
+      "tac": "35270394",
+      "device": "Apple iPhone 16 Pro (A3083)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31; bands: https://support.apple.com/en-us/121031"
+    },
+    {
+      "tac": "35131752",
+      "device": "Apple iPhone 17 Pro (A3256)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31; bands: https://support.apple.com/en-us/125090"
+    },
+    {
+      "tac": "35495697",
+      "device": "Apple iPhone 17 Pro (A3256)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31; bands: https://support.apple.com/en-us/125090"
+    },
+    {
+      "tac": "35313860",
+      "device": "Samsung Galaxy S23 Ultra (SM-S918U)",
+      "type": "smartphone",
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31"
+    },
+    {
+      "tac": "35010509",
+      "device": "Samsung Galaxy S23 Ultra (SM-S918U)",
+      "type": "smartphone",
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31"
+    },
+    {
+      "tac": "35284430",
+      "device": "Samsung Galaxy S25 Ultra (SM-S938U1)",
+      "type": "smartphone",
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31"
+    },
+    {
+      "tac": "35909083",
+      "device": "Samsung Galaxy S26 Ultra (SM-S948U)",
+      "type": "smartphone",
+      "verified": false,
+      "source": "Swappa IMEI record and MoazEb/tac-database agree, 2026-12-31"
+    },
+    {
+      "tac": "35431599",
+      "device": "Google Pixel 10 (GLBW0)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": true,
+      "source": "imei.info lookup and MoazEb/tac-database agree, 2026-12-31; bands: https://support.google.com/pixelphone/answer/7158570"
+    },
+    {
+      "tac": "35980215",
+      "device": "Google Pixel 10 Pro (G4QUR)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": true,
+      "source": "imei.info lookup and MoazEb/tac-database agree, 2026-12-31; bands: https://support.google.com/pixelphone/answer/7158570"
+    },
+    {
+      "tac": "35503326",
+      "device": "Google Pixel 10 Pro XL (GUL82)",
+      "type": "smartphone",
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n14", "n25", "n26", "n29", "n30", "n38", "n41", "n48", "n66", "n70", "n71", "n77", "n78"],
+      "verified": true,
+      "source": "imei.info lookup and MoazEb/tac-database agree, 2026-12-31; bands: https://support.google.com/pixelphone/answer/7158570"
+    },
+    {
+      "tac": "01659800",
+      "device": "Inseego MiFi X PRO 5G (M3000)",
       "type": "mobile_hotspot",
-      "bands_5g_sub6": ["n41", "n77", "n78"],
-      "verified": false,
-      "source": "not yet verified"
-    },
-    {
-      "tac": "35843080",
-      "device": "Samsung Galaxy S23 Ultra (SM-S918U, US)",
-      "type": "smartphone",
-      "bands_5g_sub6": ["n25", "n41", "n66", "n70", "n71", "n77"],
-      "verified": false,
-      "source": "not yet verified"
-    },
-    {
-      "tac": "35296909",
-      "device": "Apple iPhone 13 Pro (A2483, US)",
-      "type": "smartphone",
-      "bands_5g_sub6": ["n5", "n25", "n41", "n66", "n77"],
-      "verified": false,
-      "source": "not yet verified"
-    },
-    {
-      "tac": "35449507",
-      "device": "Apple iPhone 14 Pro (A2892, US)",
-      "type": "smartphone",
-      "bands_5g_sub6": ["n5", "n25", "n26", "n41", "n66", "n77"],
-      "verified": false,
-      "source": "not yet verified"
-    },
-    {
-      "tac": "35676710",
-      "device": "Apple iPhone 15 Pro (A3293, US)",
-      "type": "smartphone",
-      "bands_5g_sub6": ["n5", "n25", "n26", "n41", "n66", "n77"],
-      "verified": false,
-      "source": "not yet verified"
-    },
-    {
-      "tac": "86437503",
-      "device": "Netgear Nighthawk M6 Pro (MR6450)",
-      "type": "mobile_hotspot",
-      "bands_5g_sub6": ["n2", "n5", "n25", "n41", "n66", "n77"],
-      "verified": false,
-      "source": "not yet verified"
-    },
-    {
-      "tac": "86614103",
-      "device": "Inseego MiFi X Pro 5G",
-      "type": "mobile_hotspot",
-      "bands_5g_sub6": ["n41", "n77", "n78"],
-      "verified": false,
-      "source": "not yet verified"
+      "bands_5g_sub6": ["n2", "n5", "n7", "n12", "n25", "n30", "n41", "n48", "n66", "n71", "n77"],
+      "verified": true,
+      "source": "imei.info lookup and MoazEb/tac-database agree, 2026-12-31; bands: https://static.inseego.com/us/download/mifixpro-datasheet-global.pdf"
     }
   ],
-  "_verification_note": "No entry has been checked against an IMEI/TAC database yet: the device names and bands are unconfirmed. When one is checked, set verified=true and give the source URL. Remove any TAC whose device supports neither n41 nor n77 (the main US 5G bands used by the Mudi 7)."
+  "_verification_note": "verified=true means the model was looked up by IMEI on imei.info; false means a Swappa record and the database agree but it was not looked up. Neither confirms bands. Entries without a band list have none confirmed from the maker."
 }

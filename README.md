@@ -676,7 +676,7 @@ Blue Merle does not change these:
 
 ## Project Status
 
-1.2.1 changes the IMEI prefix list. It passes the automated tests and has not been installed on a router yet.
+1.2.1 changes the IMEI prefix list. The SDK-built package was installed as an upgrade from 1.2.0 on a GL-E5800NA with firmware 4.10.4. After one IMEI rotation both SIMs registered on the network with new IMEIs from the list. How carriers treat these identities over time has not been tested.
 
 1.2.0 adds the GL admin panel page. On the same router it was used for both rotations, a SIM swap, the settings and the hidden values, in all three panel themes, and installed as an upgrade from 1.1.0, then as the SDK-built package. Restore Factory has not been run from the new page.
 
